@@ -117,10 +117,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
 
       <div className="auth-shell">
         <aside className="auth-hero">
-          <span className="eyebrow">
-            <Icon name="sparkles" size={15} />
-            {t.auth.heroBadge}
-          </span>
           <h1>{t.auth.heroTitle}</h1>
           <p className="auth-hero-text">{t.auth.heroText}</p>
 
@@ -165,10 +161,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
               <span className="visual-line medium" />
               <span className="visual-line short" />
             </div>
-            <div className="visual-pill">
-              <Icon name="check" size={14} />
-              {t.auth.cardSynced}
-            </div>
             <div className="visual-orbit">
               <span className="orbit-core">
                 <Icon name="cloud" size={24} />
@@ -180,13 +172,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
               <span className="orbit-dot dot-three" />
             </div>
           </div>
-
-          <div className="auth-trust">
-            <Icon name="shield" size={15} />
-            {t.auth.securedBy}
-            <span className="dot-separator" />
-            {t.auth.localNote}
-          </div>
         </aside>
 
         <section className="auth-main">
@@ -196,10 +181,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
             </div>
 
             <div className="auth-heading">
-              <span className="auth-kicker">
-                <Icon name="sparkles" size={14} />
-                {t.auth.kicker}
-              </span>
               <h2>{mode === 'signin' ? t.auth.welcomeBack : t.auth.createSpace}</h2>
               <p className="auth-subtitle">
                 {mode === 'signin' ? t.auth.welcomeText : t.auth.createSpaceText}
@@ -325,13 +306,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
                 {mode === 'signin' ? t.auth.signUpLink : t.auth.signInLink}
               </button>
             </p>
-
-            <p className="auth-legal">{t.auth.privacy}</p>
-          </div>
-
-          <div className="auth-card-footer">
-            <Icon name="shield" size={14} />
-            {t.auth.localNote}
           </div>
         </section>
       </div>

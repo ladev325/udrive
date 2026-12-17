@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import Icon from '../Icon';
 import TabHeader from '../TabHeader';
+import DeleteAccountDialog from '../Modals/DeleteAccountDialog';
 import { formatDate, initials } from '../../utils/formatters';
 import { LANGUAGES } from '../../utils/i18n';
 import { ACCENTS } from '../../utils/accent';
@@ -19,9 +21,12 @@ export default function SettingsTab({
   setAccentColor,
   t,
   onLogout,
+  onAccountDeleted,
   onNavigate,
   vaultConfigured,
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   return (
     <section className="glass-panel tab-panel settings-panel">
       <TabHeader
@@ -177,8 +182,21 @@ export default function SettingsTab({
             {t.settings.signOut}
           </button>
           <p className="settings-local-note">{t.settings.signOutText}</p>
+          <button type="button" className="btn btn-danger-soft account-delete-btn" onClick={() => setConfirmDelete(true)}>
+            <Icon name="trash" size={17} />
+            {t.settings.deleteAccount}
+          </button>
         </section>
       </div>
+
+      {confirmDelete && (
+        <DeleteAccountDialog
+          user={user}
+          t={t}
+          onDeleted={onAccountDeleted}
+          onClose={() => setConfirmDelete(false)}
+        />
+      )}
     </section>
   );
 }

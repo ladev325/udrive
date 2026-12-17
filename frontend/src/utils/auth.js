@@ -76,6 +76,10 @@ export async function signOut() {
   }
 }
 
+export async function deleteAccount(username) {
+  await call('/api/auth/delete-account', { username });
+}
+
 // Returns the logged-in user, or null when there is no valid session.
 export async function fetchSession() {
   try {

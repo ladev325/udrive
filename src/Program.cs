@@ -96,7 +96,10 @@ await app.Services.GetRequiredService<MongoDb>().CreateIndexes();
 await app.Services.GetRequiredService<GoogleDriveStore>().InitAsync();
 
 app.UseDefaultFiles(); // serves wwwroot/index.html (the built frontend) at "/"
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache",
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

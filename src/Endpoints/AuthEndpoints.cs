@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 public record SignupRequest(string? Username, string? Email, string? Password);
 public record LoginRequest(string? Email, string? Password);
+public record DeleteAccountRequest(string? Username);
 
 static class AuthEndpoints
 {
@@ -54,6 +55,22 @@ static class AuthEndpoints
             }
             return Results.Ok(ToPublicUser(user));
         }).RequireAuthorization();
+
+        group.MapPost("/delete-account", async (HttpContext ctx, DeleteAccountRequest req, UserManager users, DriveService drive) =>
+        {
+            var user = await users.FindById(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier));
+            if (user == null)
+            {
+                await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Error("UNAUTHORIZED", 401);
+            }
+            if (!string.Equals((req.Username ?? "").Trim(), user.Username, StringComparison.OrdinalIgnoreCase))
+                return Error("USERNAME_MISMATCH", 400);
+
+            await drive.DeleteAccount(user.Id);
+            await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.NoContent();
+        }).RequireAuthorization().RequireRateLimiting("auth");
     }
 
     public static IResult Error(string code, int status) =>

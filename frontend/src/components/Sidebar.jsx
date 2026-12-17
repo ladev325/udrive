@@ -150,7 +150,6 @@ export default function Sidebar({
               <strong>{user.name || user.email.split('@')[0]}</strong>
               <small>{user.email}</small>
             </span>
-            <span className={`presence-dot ${user.provider === 'google' ? 'google' : ''}`} title={t.common.online} />
           </div>
         </div>
       </div>

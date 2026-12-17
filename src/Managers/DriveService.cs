@@ -489,6 +489,16 @@ class DriveService
         foreach (var item in items) await _store.DeleteAsync(item.BlobId);
         await _db.Users.UpdateOneAsync(u => u.Id == userId, Builders<User>.Update.Set(u => u.VaultConfig, null));
     }
+
+    public async Task DeleteAccount(string userId)
+    {
+        await _db.Users.DeleteOneAsync(u => u.Id == userId);
+        var blobIds = await _db.DriveItems.Find(i => i.UserId == userId && i.BlobId != null)
+            .Project(i => i.BlobId).ToListAsync();
+        await _db.DriveItems.DeleteManyAsync(i => i.UserId == userId);
+        await _db.Notes.DeleteManyAsync(n => n.UserId == userId);
+        foreach (var blobId in blobIds) await _store.DeleteAsync(blobId);
+    }
 }
 
 class TrashCleanup : BackgroundService

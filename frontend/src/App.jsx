@@ -85,7 +85,7 @@ function MobileTabBar({ activeTab, onNavigate, onOpenMenu, t }) {
   );
 }
 
-function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, onLogout }) {
+function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, onLogout, onAccountDeleted }) {
   const [activeTab, setActiveTab] = useState(() => {
     const stored = localStorage.getItem('nexus_tab');
     if (stored === 'messages') return 'notes';
@@ -396,6 +396,7 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
                 setAccentColor={setAccentColor}
                 t={t}
                 onLogout={onLogout}
+                onAccountDeleted={onAccountDeleted}
                 onNavigate={handleNavigate}
                 vaultConfigured={Boolean(vaultConfig)}
               />
@@ -454,7 +455,7 @@ export default function App() {
   }, [accentColor]);
 
   useEffect(() => {
-    document.title = `${t.common.appName}${t.common.appSuffix} — ${t.auth.heroBadge}`;
+    document.title = `${t.common.appName}${t.common.appSuffix}`;
   }, [t]);
 
   useEffect(() => {
@@ -480,6 +481,12 @@ export default function App() {
     setUser(null);
   };
 
+  const handleAccountDeleted = () => {
+    localStorage.removeItem('nexus_tab');
+    localStorage.removeItem(`nexus_vault_prompt_${user.id}`);
+    setUser(null);
+  };
+
   if (user === undefined) return <LoadingScreen t={t} />;
 
   if (!user) {
@@ -502,6 +509,7 @@ export default function App() {
       setAccentColor={setAccentColor}
       t={t}
       onLogout={handleLogout}
+      onAccountDeleted={handleAccountDeleted}
     />
   );
 }
