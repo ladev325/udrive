@@ -12095,8 +12095,16 @@ textarea {
   --text-main: color-mix(in srgb, var(--accent-tint) 6%, #dfe3e8);
   --text-muted: color-mix(in srgb, var(--accent-tint) 12%, #949ca6);
   --text-faint: color-mix(in srgb, var(--accent-tint) 10%, #6b737d);
-  --line: color-mix(in srgb, color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 14%, transparent);
-  --line-strong: color-mix(in srgb, color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 24%, transparent);
+  --line: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 14%,
+    transparent
+  );
+  --line-strong: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 24%,
+    transparent
+  );
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.11);
   --success: #34d399;
@@ -12105,8 +12113,8 @@ textarea {
   --radius-lg: 18px;
   --radius-md: 14px;
   --radius-sm: 10px;
-  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.34);
-  --shadow-pop: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 
@@ -12124,21 +12132,10 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background-color: var(--bg-main);
-  background-image:
-    radial-gradient(1100px 760px at 82% -8%, color-mix(in srgb, var(--accent-tint) 11%, transparent), transparent 62%),
-    radial-gradient(1000px 700px at -5% 100%, color-mix(in srgb, var(--accent-tint) 8%, transparent), transparent 60%),
-    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-  background-size:
-    auto,
-    auto,
-    64px 64px,
-    64px 64px;
-  background-attachment: fixed;
   color: var(--text-main);
   font-family:
-    'Inter',
-    'Segoe UI',
+    "Inter",
+    "Segoe UI",
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
@@ -12147,19 +12144,6 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    900px 500px at 50% 110%,
-    transparent,
-    color-mix(in srgb, var(--bg-deep) 55%, transparent)
-  );
-  z-index: -1;
 }
 
 button,
@@ -12287,23 +12271,19 @@ small {
 }
 
 .btn:hover {
-  transform: translateY(-1px);
 }
 
 .btn:active {
-  transform: translateY(0);
 }
 
 .btn-accent {
   color: var(--accent-ink);
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--accent-2)));
-  box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 24%, transparent);
+  background: var(--accent);
 }
 
 .btn-accent:hover {
   color: var(--accent-ink);
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 34%, transparent);
-  filter: brightness(1.05);
+  background: color-mix(in srgb, var(--accent) 88%, #ffffff);
 }
 
 .btn-ghost {
@@ -12338,8 +12318,7 @@ small {
 
 .btn-danger {
   color: #fff;
-  background: linear-gradient(135deg, #f43f5e, #e11d48);
-  box-shadow: 0 8px 24px rgba(244, 63, 94, 0.2);
+  background: #e11d48;
 }
 
 .btn-danger-soft {
@@ -12593,15 +12572,10 @@ textarea.form-control {
 
 /* ---------- Shared surfaces ---------- */
 .glass-panel {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--bg-panel) 94%, transparent),
-    color-mix(in srgb, var(--bg-card-2) 96%, transparent)
-  );
+  background: var(--bg-panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(18px);
 }
 
 .brand-lockup {
@@ -12619,8 +12593,7 @@ textarea.form-control {
   height: 38px;
   border-radius: 11px;
   color: var(--accent-ink);
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, var(--accent-2)));
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 24%, transparent);
+  background: var(--accent);
   flex: 0 0 auto;
 }
 
@@ -12642,7 +12615,7 @@ textarea.form-control {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 25%, var(--bg-raised)), var(--bg-raised));
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-raised));
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
   color: var(--text-bright);
   font-size: 0.78rem;
@@ -12757,7 +12730,6 @@ textarea.form-control {
   border: 1px solid rgba(251, 113, 133, 0.2);
 }
 
-
 /* ---------- Auth ---------- */
 .auth-page {
   position: relative;
@@ -12767,50 +12739,6 @@ textarea.form-control {
   padding: 24px clamp(20px, 4vw, 54px) 28px;
   overflow-x: hidden;
   isolation: isolate;
-}
-
-.auth-aurora,
-.auth-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-}
-
-.auth-aurora {
-  overflow: hidden;
-}
-
-.aurora-one,
-.aurora-two {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
-}
-
-.aurora-one {
-  width: 660px;
-  height: 660px;
-  right: -160px;
-  top: -260px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%);
-}
-
-.aurora-two {
-  width: 720px;
-  height: 720px;
-  left: -280px;
-  bottom: -330px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 68%);
-}
-
-.auth-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 58px 58px;
-  mask-image: radial-gradient(ellipse at 60% 40%, black, transparent 75%);
 }
 
 .auth-topbar {
@@ -12833,7 +12761,6 @@ textarea.form-control {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--line);
-  backdrop-filter: blur(10px);
 }
 
 .language-pill {
@@ -12882,9 +12809,7 @@ textarea.form-control {
 
 .auth-hero {
   max-width: 670px;
-  animation: fadeUp 0.7s ease both;
 }
-
 
 .auth-hero h1 {
   max-width: 700px;
@@ -12962,20 +12887,13 @@ textarea.form-control {
   padding: 13px 15px;
   border-radius: 15px;
   border: 1px solid var(--line);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg-panel) 90%, transparent),
-    color-mix(in srgb, var(--bg-card-2) 90%, transparent)
-  );
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(16px);
+  background: var(--bg-panel);
 }
 
 .visual-vault {
   left: 0;
   top: 14px;
   width: 232px;
-  animation: floatY 7s ease-in-out infinite;
 }
 
 .visual-icon {
@@ -13016,7 +12934,6 @@ textarea.form-control {
   top: 104px;
   width: 212px;
   display: block;
-  animation: floatY 8s ease-in-out infinite reverse;
 }
 
 .visual-note-head {
@@ -13059,7 +12976,6 @@ textarea.form-control {
   width: 46%;
 }
 
-
 .visual-orbit {
   position: absolute;
   right: 4%;
@@ -13081,9 +12997,8 @@ textarea.form-control {
   height: 72px;
   border-radius: 24px;
   color: var(--accent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, var(--bg-card)), var(--bg-card-2));
+  background: var(--bg-card);
   border: 1px solid var(--accent-line);
-  box-shadow: 0 0 50px color-mix(in srgb, var(--accent) 18%, transparent);
   z-index: 2;
 }
 
@@ -13092,13 +13007,11 @@ textarea.form-control {
   border: 1px solid var(--line);
   border-radius: 50%;
   inset: 14px;
-  animation: orbitPulse 5s ease-in-out infinite;
 }
 
 .orbit-ring.ring-two {
   inset: -8px;
   border-color: rgba(255, 255, 255, 0.05);
-  animation-delay: 1.6s;
 }
 
 .orbit-dot {
@@ -13107,7 +13020,6 @@ textarea.form-control {
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
 }
 
 .dot-one {
@@ -13119,7 +13031,6 @@ textarea.form-control {
   right: 5px;
   top: 54%;
   background: var(--accent-2);
-  box-shadow: 0 0 14px var(--accent-2);
 }
 
 .dot-three {
@@ -13130,20 +13041,16 @@ textarea.form-control {
   opacity: 0.6;
 }
 
-
 .auth-main {
   width: 100%;
   max-width: 448px;
   justify-self: end;
-  animation: fadeUp 0.7s 0.08s ease both;
 }
 
 .auth-card {
   padding: clamp(26px, 3vw, 38px);
   border-radius: 26px;
-  box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .auth-card-brand {
@@ -13153,7 +13060,6 @@ textarea.form-control {
 .auth-heading {
   margin-bottom: 21px;
 }
-
 
 .auth-heading h2,
 .email-step h2 {
@@ -13227,8 +13133,6 @@ textarea.form-control {
 
 .google-button:hover {
   background: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
 }
 
 .auth-divider {
@@ -13244,7 +13148,7 @@ textarea.form-control {
 
 .auth-divider::before,
 .auth-divider::after {
-  content: '';
+  content: "";
   flex: 1;
   height: 1px;
   background: var(--line);
@@ -13286,8 +13190,6 @@ textarea.form-control {
   font-size: 0.82rem;
 }
 
-
-
 .email-step {
   position: relative;
 }
@@ -13311,7 +13213,6 @@ textarea.form-control {
   inset: -1px;
   border-radius: 18px;
   border: 1px solid var(--accent-line);
-  animation: pulseRing 2.4s ease-out infinite;
 }
 
 .mail-preview {
@@ -13383,7 +13284,7 @@ textarea.form-control {
 
 .password-ticket strong {
   color: var(--accent);
-  font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   font-size: 0.95rem;
   letter-spacing: 0.04em;
   user-select: all;
@@ -13454,11 +13355,7 @@ textarea.form-control {
   padding: 17px;
   border-radius: 24px;
   overflow: hidden;
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--bg-panel) 97%, transparent),
-    color-mix(in srgb, var(--bg-card-2) 98%, transparent)
-  );
+  background: var(--bg-panel);
 }
 
 .sidebar-head {
@@ -13521,7 +13418,6 @@ textarea.form-control {
   color: var(--accent);
   border-color: var(--accent-line);
   background: var(--accent-soft);
-  transform: translateY(-1px);
 }
 
 .quick-icon {
@@ -13575,12 +13471,12 @@ textarea.form-control {
 
 .sidebar-link.active {
   color: var(--text-bright);
-  background: linear-gradient(100deg, var(--accent-soft), rgba(255, 255, 255, 0.025));
+  background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
 }
 
 .sidebar-link.active::before {
-  content: '';
+  content: "";
   position: absolute;
   left: -17px;
   top: 50%;
@@ -13589,7 +13485,6 @@ textarea.form-control {
   height: 18px;
   border-radius: 99px;
   background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
 }
 
 .nav-icon {
@@ -13682,7 +13577,7 @@ textarea.form-control {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   transition: width 0.4s ease;
 }
 
@@ -13717,7 +13612,6 @@ textarea.form-control {
   text-overflow: ellipsis;
 }
 
-
 .sidebar-backdrop {
   display: none;
 }
@@ -13740,13 +13634,7 @@ textarea.form-control {
   gap: 16px;
   min-height: 66px;
   padding: 10px 2px;
-  background: linear-gradient(
-    180deg,
-    var(--bg-main) 56%,
-    color-mix(in srgb, var(--bg-deep) 72%, transparent) 80%,
-    transparent
-  );
-  backdrop-filter: blur(8px);
+  background: var(--bg-main);
 }
 
 .header-left {
@@ -13928,11 +13816,10 @@ textarea.form-control {
   width: 286px;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
-  background: linear-gradient(165deg, var(--bg-card), var(--bg-card-2));
+  background: var(--bg-card);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
   z-index: 100;
-  animation: popIn 0.16s ease both;
 }
 
 .profile-menu-head {
@@ -14004,7 +13891,6 @@ textarea.form-control {
 }
 
 .tab-animate {
-  animation: fadeUp 0.28s ease both;
   min-height: 100%;
 }
 
@@ -14260,9 +14146,7 @@ textarea.form-control {
 }
 
 .photo-card:hover {
-  transform: translateY(-2px);
   border-color: var(--line-strong);
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28);
 }
 
 .photo-open {
@@ -14284,7 +14168,6 @@ textarea.form-control {
 }
 
 .photo-card:hover .photo-open img {
-  transform: scale(1.035);
 }
 
 .photo-overlay {
@@ -14298,8 +14181,7 @@ textarea.form-control {
 }
 
 .photo-overlay .status-badge {
-  background: color-mix(in srgb, var(--bg-deep) 75%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--bg-deep) 85%, transparent);
 }
 
 .photo-actions {
@@ -14316,9 +14198,8 @@ textarea.form-control {
   height: 30px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-deep) 70%, transparent);
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent);
   color: #fff;
-  backdrop-filter: blur(8px);
   transition:
     background 0.18s ease,
     color 0.18s ease;
@@ -14335,11 +14216,7 @@ textarea.form-control {
 .photo-info {
   padding: 11px 13px 12px;
   border-top: 1px solid var(--line);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-panel) 90%, transparent),
-    color-mix(in srgb, var(--bg-card-2) 95%, transparent)
-  );
+  background: var(--bg-panel);
 }
 
 .photo-info strong {
@@ -14366,9 +14243,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   padding: 22px clamp(16px, 5vw, 70px);
-  background: color-mix(in srgb, var(--bg-deep) 94%, transparent);
-  backdrop-filter: blur(18px);
-  animation: fadeIn 0.18s ease both;
+  background: color-mix(in srgb, var(--bg-deep) 97%, transparent);
 }
 
 .viewer-topbar {
@@ -14405,10 +14280,9 @@ textarea.form-control {
   height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
   z-index: 2;
-  backdrop-filter: blur(8px);
 }
 
 .viewer-arrow:hover {
@@ -14436,7 +14310,6 @@ textarea.form-control {
   max-height: 74vh;
   object-fit: contain;
   border-radius: 12px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
 }
 
 .viewer-caption {
@@ -14590,9 +14463,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
-  backdrop-filter: blur(10px);
-  animation: fadeIn 0.18s ease both;
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent);
 }
 
 .modal-card {
@@ -14603,8 +14474,7 @@ textarea.form-control {
   flex-direction: column;
   border-radius: 22px;
   overflow: hidden;
-  animation: popIn 0.2s ease both;
-  background: linear-gradient(165deg, var(--bg-card), var(--bg-input));
+  background: var(--bg-card);
 }
 
 .modal-sm {
@@ -14918,7 +14788,7 @@ textarea.form-control {
 }
 
 .note-list-item.active {
-  background: linear-gradient(105deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  background: rgba(255, 255, 255, 0.05);
   border-color: var(--line);
 }
 
@@ -15137,7 +15007,6 @@ textarea.form-control {
 }
 
 .color-dot:hover {
-  transform: scale(1.18);
 }
 
 .color-dot.active {
@@ -15282,7 +15151,7 @@ textarea.form-control {
 
 .toolbar-glyph.glyph-italic {
   font-style: italic;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 0.92rem;
 }
 
@@ -15291,7 +15160,7 @@ textarea.form-control {
 }
 
 .toolbar-glyph.glyph-code {
-  font-family: 'Cascadia Code', Consolas, monospace;
+  font-family: "Cascadia Code", Consolas, monospace;
   font-size: 0.62rem;
 }
 
@@ -15451,7 +15320,7 @@ textarea.form-control {
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.07);
   color: color-mix(in srgb, var(--accent) 70%, white);
-  font-family: 'Cascadia Code', Consolas, monospace;
+  font-family: "Cascadia Code", Consolas, monospace;
   font-size: 0.83em;
 }
 
@@ -15914,23 +15783,23 @@ textarea.form-control {
 }
 
 .chat-avatar.color-cyan {
-  background: linear-gradient(145deg, #0891b2, #155e75);
+  background: #0891b2;
 }
 
 .chat-avatar.color-violet {
-  background: linear-gradient(145deg, #7c3aed, #4c1d95);
+  background: #7c3aed;
 }
 
 .chat-avatar.color-amber {
-  background: linear-gradient(145deg, #d97706, #92400e);
+  background: #d97706;
 }
 
 .chat-avatar.color-green {
-  background: linear-gradient(145deg, #059669, #065f46);
+  background: #059669;
 }
 
 .chat-avatar.color-rose {
-  background: linear-gradient(145deg, #e11d48, #881337);
+  background: #e11d48;
 }
 
 .chat-avatar-xs {
@@ -16135,7 +16004,7 @@ textarea.form-control {
 
 .message-row.outgoing .message-bubble {
   border-radius: 14px 14px 4px 14px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, var(--accent-2)));
+  background: var(--accent);
   border-color: transparent;
   color: var(--accent-ink);
 }
@@ -16237,7 +16106,7 @@ textarea.form-control {
   height: 38px;
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--accent-2)));
+  background: var(--accent);
   color: var(--accent-ink);
   transition:
     transform 0.16s ease,
@@ -16490,7 +16359,6 @@ textarea.form-control {
 }
 
 .accent-swatch:hover {
-  transform: scale(1.1);
 }
 
 .accent-swatch.active {
@@ -16561,7 +16429,6 @@ textarea.form-control {
 
 .status-dot.on {
   background: var(--success);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.1);
 }
 
 .account-delete-btn {
@@ -16639,8 +16506,7 @@ textarea.form-control {
   border-radius: 12px;
   border: 1px solid var(--line-strong);
   background: var(--bg-raised);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-  animation: toastIn 0.22s ease both;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   pointer-events: auto;
 }
 
@@ -16844,91 +16710,10 @@ textarea.form-control {
 }
 
 /* ---------- Animations ---------- */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes popIn {
-  from {
-    opacity: 0;
-    transform: translateY(5px) scale(0.985);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes pulseRing {
-  0% {
-    transform: scale(0.92);
-    opacity: 0.7;
-  }
-
-  100% {
-    transform: scale(1.28);
-    opacity: 0;
-  }
-}
-
-@keyframes floatY {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes orbitPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-
-  50% {
-    transform: scale(1.05);
-    opacity: 0.4;
   }
 }
 
@@ -17040,7 +16825,6 @@ textarea.form-control {
     border: 0;
     padding: 0;
     background: color-mix(in srgb, var(--bg-deep) 66%, transparent);
-    backdrop-filter: blur(4px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.22s ease;
@@ -17140,9 +16924,7 @@ textarea.form-control {
     padding: 6px;
     border: 1px solid var(--line-strong);
     border-radius: 18px;
-    background: color-mix(in srgb, var(--bg-card-2) 92%, transparent);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 -8px 34px rgba(0, 0, 0, 0.35);
+    background: var(--bg-card-2);
   }
 
   .mobile-tabbar button {
@@ -17321,7 +17103,7 @@ textarea.form-control {
 
   .file-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name actions';
+    grid-template-areas: "name actions";
     gap: 5px 10px;
     padding: 11px;
     border: 1px solid var(--line);
@@ -17757,7 +17539,7 @@ textarea.form-control {
   border: 1px solid transparent;
 }
 
-.file-row[draggable='true'] {
+.file-row[draggable="true"] {
   cursor: grab;
 }
 
@@ -17806,7 +17588,7 @@ textarea.form-control {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 .row-menu-list button {
@@ -17990,8 +17772,8 @@ textarea.form-control {
 @media (max-width: 760px) {
   .trash-list .file-row {
     grid-template-areas:
-      'name actions'
-      'meta actions';
+      "name actions"
+      "meta actions";
   }
 
   .upload-row {

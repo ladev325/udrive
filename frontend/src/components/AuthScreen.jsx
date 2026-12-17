@@ -90,12 +90,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
 
   return (
     <div className="auth-page">
-      <div className="auth-aurora" aria-hidden="true">
-        <span className="aurora-one" />
-        <span className="aurora-two" />
-        <span className="auth-grid" />
-      </div>
-
       <div className="auth-topbar">
         <Brand t={t} />
         <div className="language-switch" role="group" aria-label={t.settings.language}>
