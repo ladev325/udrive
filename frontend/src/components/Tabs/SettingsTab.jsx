@@ -3,6 +3,13 @@ import TabHeader from '../TabHeader';
 import { formatDate, initials } from '../../utils/formatters';
 import { LANGUAGES } from '../../utils/i18n';
 import { ACCENTS } from '../../utils/accent';
+import ladev325Avatar from '../../assets/developers/ladev325.jpg';
+import dangerNNAvatar from '../../assets/developers/dangerNN.jpg';
+
+const DEVELOPERS = [
+  { name: 'ladev325', avatar: ladev325Avatar },
+  { name: 'dangerNN', avatar: dangerNNAvatar },
+];
 
 export default function SettingsTab({
   user,
@@ -144,16 +151,15 @@ export default function SettingsTab({
             <h3>{t.settings.about}</h3>
             <p>{t.settings.aboutText}</p>
           </div>
-          <div className="about-box">
-            <span className="brand-mark large">
-              <Icon name="sparkles" size={24} />
-            </span>
-            <div>
-              <strong>
-                {t.common.appName}
-                <span>{t.common.appSuffix}</span>
-              </strong>
-              <small>{t.settings.developers}: ladev325, dangerNN</small>
+          <div className="about-devs">
+            <span className="about-devs-label">{t.settings.developers}:</span>
+            <div className="about-devs-list">
+              {DEVELOPERS.map((dev) => (
+                <span className="about-dev" key={dev.name}>
+                  <strong>{dev.name}</strong>
+                  <img src={dev.avatar} alt={dev.name} width="44" height="44" loading="lazy" />
+                </span>
+              ))}
             </div>
           </div>
         </section>

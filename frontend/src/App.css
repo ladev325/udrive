@@ -519,12 +519,6 @@ textarea.form-control {
   flex: 0 0 auto;
 }
 
-.brand-mark.large {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-}
-
 .brand-word {
   color: var(--text-bright);
   font-size: 1.06rem;
@@ -4410,36 +4404,44 @@ textarea.form-control {
   line-height: 1.45;
 }
 
-.about-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.about-box > div {
+.about-devs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
 }
 
-.about-box strong {
+.about-devs-label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.about-devs-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 36px;
+}
+
+.about-dev {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.about-dev strong {
   color: var(--text-bright);
   font-size: 0.85rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
+  font-weight: 700;
 }
 
-.about-box strong span {
-  color: var(--accent);
-}
-
-.about-box small {
-  color: var(--text-faint);
-  font-size: 0.64rem;
+.about-dev img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-line);
+  background: var(--bg-raised);
 }
 
 /* ---------- Toasts ---------- */

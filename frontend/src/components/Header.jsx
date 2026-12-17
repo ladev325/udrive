@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Icon from './Icon';
+import Icon, { LogoMark } from './Icon';
 import { initials } from '../utils/formatters';
 import { interpolate } from '../utils/i18n';
 
@@ -49,7 +49,7 @@ export default function Header({
         </button>
         <div className="mobile-brand">
           <span className="brand-mark">
-            <Icon name="sparkles" size={17} />
+            <LogoMark size={15} />
           </span>
           <span className="brand-word">
             {t.common.appName}

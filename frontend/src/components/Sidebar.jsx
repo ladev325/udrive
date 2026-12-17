@@ -1,4 +1,4 @@
-import Icon from './Icon';
+import Icon, { LogoMark } from './Icon';
 import { formatBytes, initials } from '../utils/formatters';
 
 const sections = [
@@ -64,7 +64,7 @@ export default function Sidebar({
         <div className="sidebar-head">
           <div className="brand-lockup">
             <span className="brand-mark" aria-hidden="true">
-              <Icon name="sparkles" size={19} />
+              <LogoMark size={16} />
             </span>
             <span className="brand-word">
               {t.common.appName}

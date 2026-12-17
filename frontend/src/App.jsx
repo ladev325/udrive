@@ -26,7 +26,7 @@ import { interpolate } from './utils/i18n';
 import { uid } from './utils/formatters';
 import { getVaultConfig } from './utils/vault';
 import { accentColorOf, normalizeAccent } from './utils/accent';
-import Icon from './components/Icon';
+import Icon, { LogoMark } from './components/Icon';
 
 const ALLOWED_TABS = ['files', 'photos', 'saved', 'trash', 'notes', 'vault', 'settings'];
 const MOBILE_NAV = ['files', 'photos', 'saved', 'notes'];
@@ -35,7 +35,7 @@ function Brand() {
   return (
     <div className="brand-lockup">
       <span className="brand-mark">
-        <Icon name="sparkles" size={20} />
+        <LogoMark size={17} />
       </span>
       <span className="brand-word">
         UDrive

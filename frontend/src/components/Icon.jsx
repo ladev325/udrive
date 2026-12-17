@@ -401,3 +401,21 @@ export function GoogleMark({ size = 20 }) {
     </svg>
   );
 }
+
+export function LogoMark({ size = 20, className = '', ...rest }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      className={`icon ${className}`.trim()}
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      <path fillRule="evenodd" d="M0 10l8 4 8-4v2l-8 4-8-4v-2zm0-4l8 4 8-4v2l-8 4-8-4V6zm8-6l8 4-8 4-8-4 8-4z" />
+    </svg>
+  );
+}

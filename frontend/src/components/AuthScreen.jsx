@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Icon from './Icon';
+import Icon, { LogoMark } from './Icon';
 import {
   AuthError,
   isValidEmail,
@@ -28,7 +28,7 @@ function Brand({ t }) {
   return (
     <div className="brand-lockup">
       <span className="brand-mark" aria-hidden="true">
-        <Icon name="sparkles" size={20} />
+        <LogoMark size={17} />
       </span>
       <span className="brand-word">
         {t.common.appName}
