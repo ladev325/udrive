@@ -79,6 +79,7 @@ partial class GoogleDriveStore
         var progress = await request.UploadAsync(ct);
         if (progress.Status != UploadStatus.Completed)
         {
+            ct.ThrowIfCancellationRequested();
             if (progress.Exception != null) ExceptionDispatchInfo.Throw(progress.Exception);
             throw new IOException("Upload to Google Drive failed");
         }
@@ -100,6 +101,7 @@ partial class GoogleDriveStore
             : await request.DownloadAsync(output, ct);
         if (progress.Status != DownloadStatus.Completed)
         {
+            ct.ThrowIfCancellationRequested();
             if (progress.Exception != null) ExceptionDispatchInfo.Throw(progress.Exception);
             throw new IOException("Download from Google Drive failed");
         }
@@ -121,6 +123,7 @@ partial class GoogleDriveStore
         }
     }
 
+    [System.Diagnostics.DebuggerNonUserCode]
     private sealed class LengthLimitedStream(Stream inner, long limit) : Stream
     {
         public long BytesRead { get; private set; }

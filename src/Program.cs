@@ -35,6 +35,8 @@ string mongoDatabase = Environment.GetEnvironmentVariable("MONGODB_DATABASE") ??
 
 string tokenExpirationDaysStr = Environment.GetEnvironmentVariable("TOKEN_EXPIRATION_DAYS") ??
                                 throw new InvalidOperationException("TOKEN_EXPIRATION_DAYS is missing");
+string hostUrl = Environment.GetEnvironmentVariable("HOST_URL") ??
+                 throw new InvalidOperationException("HOST_URL is missing");
 if (!int.TryParse(tokenExpirationDaysStr, out int tokenExpirationDays))
     throw new InvalidOperationException("TOKEN_EXPIRATION_DAYS is not a valid integer");
 
@@ -61,6 +63,7 @@ builder.Services.AddSingleton(sp => new GoogleDriveStore(googleClientId, googleC
     sp.GetRequiredService<ILogger<GoogleDriveStore>>()));
 builder.Services.AddSingleton(limits);
 builder.Services.AddScoped<DriveService>();
+builder.Services.AddScoped<NotesService>();
 builder.Services.AddHostedService<TrashCleanup>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -101,10 +104,10 @@ app.UseRateLimiter();
 app.MapAuthEndpoints();
 app.MapDriveEndpoints();
 app.MapVaultEndpoints();
+app.MapNotesEndpoints();
 
 // Unknown /api routes are real 404s; everything else is the single-page frontend.
 app.Map("/api/{**rest}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
-app.Run("http://127.0.0.1:5000");
-// app.Run("http://0.0.0.0:5000");
+app.Run(hostUrl);

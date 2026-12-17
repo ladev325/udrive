@@ -1,11 +1,8 @@
-import { useRef, useState } from 'react';
 import Icon from '../Icon';
 import TabHeader from '../TabHeader';
-import ConfirmDialog from '../ConfirmDialog';
-import { downloadFile, formatDate, initials } from '../../utils/formatters';
+import { formatDate, initials } from '../../utils/formatters';
 import { LANGUAGES } from '../../utils/i18n';
-
-const ACCENTS = ['#22d3ee', '#8b5cf6', '#34d399', '#f59e0b', '#fb7185'];
+import { ACCENTS } from '../../utils/accent';
 
 export default function SettingsTab({
   user,
@@ -16,57 +13,8 @@ export default function SettingsTab({
   t,
   onLogout,
   onNavigate,
-  notes,
-  setNotes,
   vaultConfigured,
-  notify,
 }) {
-  const [pendingImport, setPendingImport] = useState(null);
-  const fileInput = useRef(null);
-
-  const exportBackup = () => {
-    const payload = {
-      app: 'udrive',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      user: { name: user.name, email: user.email },
-      notes,
-    };
-    downloadFile(
-      JSON.stringify(payload, null, 2),
-      `udrive-backup-${new Date().toISOString().slice(0, 10)}.json`,
-    );
-    notify(t.settings.exportSuccess, 'success');
-  };
-
-  const handleImportFile = (file) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        const validNotes =
-          Array.isArray(parsed.notes) &&
-          parsed.notes.every((note) => note && typeof note === 'object');
-        if (!validNotes) {
-          throw new Error('Invalid backup');
-        }
-        setPendingImport(parsed);
-      } catch {
-        notify(t.settings.importError, 'error');
-      }
-    };
-    reader.onerror = () => notify(t.settings.importError, 'error');
-    reader.readAsText(file);
-  };
-
-  const applyImport = () => {
-    if (!pendingImport) return;
-    setNotes(pendingImport.notes);
-    setPendingImport(null);
-    notify(t.settings.importSuccess, 'success');
-  };
-
   return (
     <section className="glass-panel tab-panel settings-panel">
       <TabHeader
@@ -146,17 +94,17 @@ export default function SettingsTab({
             <span className="settings-label">{t.settings.accent}</span>
             <p className="settings-hint">{t.settings.accentText}</p>
             <div className="accent-row">
-              {ACCENTS.map((color) => (
+              {ACCENTS.map(({ tint, color }) => (
                 <button
-                  key={color}
+                  key={tint}
                   type="button"
-                  className={`accent-swatch ${accentColor === color ? 'active' : ''}`}
+                  className={`accent-swatch ${accentColor === tint ? 'active' : ''}`}
                   style={{ background: color }}
-                  onClick={() => setAccentColor(color)}
+                  onClick={() => setAccentColor(tint)}
                   aria-label={`${t.settings.accent}: ${color}`}
                   title={color}
                 >
-                  {accentColor === color && <Icon name="check" size={16} />}
+                  {accentColor === tint && <Icon name="check" size={16} />}
                 </button>
               ))}
             </div>
@@ -187,51 +135,6 @@ export default function SettingsTab({
           </button>
         </section>
 
-        <section className="settings-card">
-          <span className="settings-card-icon">
-            <Icon name="database" size={20} />
-          </span>
-          <div className="settings-card-head">
-            <h3>{t.settings.data}</h3>
-            <p>{t.settings.dataText}</p>
-          </div>
-          <div className="data-actions">
-            <button type="button" className="data-action" onClick={exportBackup}>
-              <span className="quick-icon">
-                <Icon name="download" size={19} />
-              </span>
-              <span>
-                <strong>{t.settings.export}</strong>
-                <small>{t.settings.exportText}</small>
-              </span>
-              <Icon name="chevronRight" size={17} />
-            </button>
-            <button type="button" className="data-action" onClick={() => fileInput.current?.click()}>
-              <span className="quick-icon">
-                <Icon name="upload" size={19} />
-              </span>
-              <span>
-                <strong>{t.settings.import}</strong>
-                <small>{t.settings.importText}</small>
-              </span>
-              <Icon name="chevronRight" size={17} />
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(event) => {
-                handleImportFile(event.target.files?.[0]);
-                event.target.value = '';
-              }}
-            />
-          </div>
-          <p className="settings-local-note">
-            <Icon name="info" size={14} />
-            {t.settings.localOnly}
-          </p>
-        </section>
 
         <section className="settings-card">
           <span className="settings-card-icon">
@@ -270,18 +173,6 @@ export default function SettingsTab({
           <p className="settings-local-note">{t.settings.signOutText}</p>
         </section>
       </div>
-
-      {pendingImport && (
-        <ConfirmDialog
-          title={t.settings.import}
-          text={t.settings.importText}
-          confirmLabel={t.common.confirm}
-          cancelLabel={t.common.cancel}
-          tone="info"
-          onConfirm={applyImport}
-          onClose={() => setPendingImport(null)}
-        />
-      )}
     </section>
   );
 }

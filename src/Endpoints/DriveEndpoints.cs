@@ -208,5 +208,9 @@ static class DriveEndpoints
         {
             return AuthEndpoints.Error(ex.Code, ex.Status);
         }
+        catch (Exception) when (ctx.HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return Results.Empty;
+        }
     }
 }

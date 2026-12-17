@@ -94,7 +94,7 @@ function RowMenu({ t, item, onRename, onMove, onDelete }) {
   );
 }
 
-function UploadList({ t, uploads, onDismiss }) {
+function UploadList({ t, uploads, onDismiss, onCancel }) {
   if (!uploads.length) return null;
   return (
     <div className="upload-list" aria-live="polite">
@@ -114,14 +114,26 @@ function UploadList({ t, uploads, onDismiss }) {
                 ? t.drive.queued
                 : `${Math.round(entry.progress * 100)}%`}
           </span>
-          {entry.status === 'error' ? (
-            <button type="button" className="icon-btn" onClick={() => onDismiss(entry.id)} aria-label={t.common.close}>
-              <Icon name="close" size={14} />
-            </button>
-          ) : (
+          {entry.status !== 'error' && (
             <span className="upload-bar">
               <span style={{ width: `${Math.round(entry.progress * 100)}%` }} />
             </span>
+          )}
+          {entry.status === 'error' && (
+            <button type="button" className="icon-btn" onClick={() => onDismiss(entry.id)} aria-label={t.common.close}>
+              <Icon name="close" size={14} />
+            </button>
+          )}
+          {(entry.status === 'queued' || entry.status === 'uploading') && (
+            <button
+              type="button"
+              className="icon-btn upload-cancel"
+              onClick={() => onCancel(entry.id)}
+              title={t.common.cancel}
+              aria-label={`${t.common.cancel}: ${entry.name}`}
+            >
+              <Icon name="close" size={14} />
+            </button>
           )}
         </div>
       ))}
@@ -143,6 +155,7 @@ export default function FilesTab({
   onOpenUploadModal,
   uploads,
   onDismissUpload,
+  onCancelUpload,
   newFolderSignal,
   onNewFolderSignalHandled,
 }) {
@@ -358,7 +371,7 @@ export default function FilesTab({
         })}
       </nav>
 
-      <UploadList t={t} uploads={uploads} onDismiss={onDismissUpload} />
+      <UploadList t={t} uploads={uploads} onDismiss={onDismissUpload} onCancel={onCancelUpload} />
 
       {data === null ? (
         <div className="drive-loading">

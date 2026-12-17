@@ -1,20 +1,25 @@
 :root {
-  --bg-main: #070b12;
-  --bg-elevated: #0d1523;
-  --bg-card: #101a2b;
-  --bg-card-2: #0b1321;
-  --bg-input: #0a111d;
-  --accent: #22d3ee;
-  --accent-2: #8b5cf6;
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
-  --accent-ink: #041017;
-  --text-bright: #f5f8fc;
-  --text-main: #dbe4f0;
-  --text-muted: #8ea0b8;
-  --text-faint: #64748b;
-  --line: rgba(148, 163, 184, 0.14);
-  --line-strong: rgba(148, 163, 184, 0.24);
+  --accent-tint: #6bb8c7;
+  --accent: #3fcbe0;
+  --accent-2: color-mix(in srgb, var(--accent) 62%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --accent-ink: color-mix(in srgb, var(--accent) 14%, #050608);
+  --bg-deep: color-mix(in srgb, var(--accent-tint) 4%, #05070a);
+  --bg-main: color-mix(in srgb, var(--accent-tint) 6%, #07090c);
+  --bg-input: color-mix(in srgb, var(--accent-tint) 6%, #0a0c10);
+  --bg-card-2: color-mix(in srgb, var(--accent-tint) 7%, #0b0d12);
+  --bg-elevated: color-mix(in srgb, var(--accent-tint) 8%, #0d1015);
+  --bg-card: color-mix(in srgb, var(--accent-tint) 9%, #0f1218);
+  --bg-panel: color-mix(in srgb, var(--accent-tint) 9%, #10141a);
+  --bg-raised: color-mix(in srgb, var(--accent-tint) 12%, #161a21);
+  --bg-strong: color-mix(in srgb, var(--accent-tint) 14%, #2a3039);
+  --text-bright: #f5f7f9;
+  --text-main: color-mix(in srgb, var(--accent-tint) 6%, #dfe3e8);
+  --text-muted: color-mix(in srgb, var(--accent-tint) 12%, #949ca6);
+  --text-faint: color-mix(in srgb, var(--accent-tint) 10%, #6b737d);
+  --line: color-mix(in srgb, color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 14%, transparent);
+  --line-strong: color-mix(in srgb, color-mix(in srgb, var(--accent-tint) 25%, #9aa2ad) 24%, transparent);
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.11);
   --success: #34d399;
@@ -43,8 +48,8 @@ body {
   min-height: 100vh;
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(1100px 760px at 82% -8%, rgba(34, 211, 238, 0.11), transparent 62%),
-    radial-gradient(1000px 700px at -5% 100%, rgba(139, 92, 246, 0.1), transparent 60%),
+    radial-gradient(1100px 760px at 82% -8%, color-mix(in srgb, var(--accent-tint) 11%, transparent), transparent 62%),
+    radial-gradient(1000px 700px at -5% 100%, color-mix(in srgb, var(--accent-tint) 8%, transparent), transparent 60%),
     linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
   background-size: auto, auto, 64px 64px, 64px 64px;
@@ -62,7 +67,7 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(900px 500px at 50% 110%, rgba(7, 11, 18, 0), rgba(7, 11, 18, 0.55));
+  background: radial-gradient(900px 500px at 50% 110%, transparent, color-mix(in srgb, var(--bg-deep) 55%, transparent));
   z-index: -1;
 }
 
@@ -378,7 +383,7 @@ small {
 }
 
 .form-control:focus {
-  background: #0b1422 !important;
+  background: var(--bg-card-2) !important;
   border-color: var(--accent-line) !important;
   box-shadow: 0 0 0 3px var(--accent-soft) !important;
   outline: none;
@@ -487,7 +492,7 @@ textarea.form-control {
 /* ---------- Shared surfaces ---------- */
 .glass-panel {
   background:
-    linear-gradient(155deg, rgba(18, 29, 47, 0.94), rgba(9, 16, 28, 0.96));
+    linear-gradient(155deg, color-mix(in srgb, var(--bg-panel) 94%, transparent), color-mix(in srgb, var(--bg-card-2) 96%, transparent));
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
@@ -538,7 +543,7 @@ textarea.form-control {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 25%, #243146), #1a2537);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 25%, var(--bg-raised)), var(--bg-raised));
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
   color: var(--text-bright);
   font-size: 0.78rem;
@@ -699,7 +704,7 @@ textarea.form-control {
   height: 660px;
   right: -160px;
   top: -260px;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.34), transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%);
 }
 
 .aurora-two {
@@ -707,7 +712,7 @@ textarea.form-control {
   height: 720px;
   left: -280px;
   bottom: -330px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.28), transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 68%);
 }
 
 .auth-grid {
@@ -879,7 +884,7 @@ textarea.form-control {
   padding: 13px 15px;
   border-radius: 15px;
   border: 1px solid var(--line);
-  background: linear-gradient(145deg, rgba(22, 33, 52, 0.9), rgba(10, 17, 29, 0.9));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bg-panel) 90%, transparent), color-mix(in srgb, var(--bg-card-2) 90%, transparent));
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(16px);
 }
@@ -1001,7 +1006,7 @@ textarea.form-control {
   height: 72px;
   border-radius: 24px;
   color: var(--accent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, #0e1827), #0b1320);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, var(--bg-card)), var(--bg-card-2));
   border: 1px solid var(--accent-line);
   box-shadow: 0 0 50px color-mix(in srgb, var(--accent) 18%, transparent);
   z-index: 2;
@@ -1252,7 +1257,7 @@ textarea.form-control {
   margin: 19px 0;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(6, 13, 23, 0.62);
+  background: color-mix(in srgb, var(--bg-deep) 62%, transparent);
   overflow: hidden;
 }
 
@@ -1388,7 +1393,7 @@ textarea.form-control {
   padding: 17px;
   border-radius: 24px;
   overflow: hidden;
-  background: linear-gradient(170deg, rgba(16, 26, 43, 0.97), rgba(8, 14, 25, 0.98));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--bg-panel) 97%, transparent), color-mix(in srgb, var(--bg-card-2) 98%, transparent));
 }
 
 .sidebar-head {
@@ -1671,7 +1676,7 @@ textarea.form-control {
   gap: 16px;
   min-height: 66px;
   padding: 10px 2px;
-  background: linear-gradient(180deg, var(--bg-main) 56%, rgba(7, 11, 18, 0.72) 80%, transparent);
+  background: linear-gradient(180deg, var(--bg-main) 56%, color-mix(in srgb, var(--bg-deep) 72%, transparent) 80%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -1701,7 +1706,7 @@ textarea.form-control {
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(14, 23, 39, 0.78);
+  background: color-mix(in srgb, var(--bg-panel) 78%, transparent);
   color: var(--text-faint);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   margin: 0;
@@ -1709,7 +1714,7 @@ textarea.form-control {
 
 .search-box:focus-within {
   border-color: var(--accent-line);
-  background: rgba(16, 27, 45, 0.9);
+  background: color-mix(in srgb, var(--bg-panel) 90%, transparent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -1851,7 +1856,7 @@ textarea.form-control {
   width: 286px;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
-  background: linear-gradient(165deg, #141f31, #0b1422);
+  background: linear-gradient(165deg, var(--bg-card), var(--bg-card-2));
   box-shadow: var(--shadow-pop);
   overflow: hidden;
   z-index: 100;
@@ -2175,7 +2180,7 @@ textarea.form-control {
   border-radius: 15px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #0a1220;
+  background: var(--bg-input);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -2191,7 +2196,7 @@ textarea.form-control {
   aspect-ratio: 4 / 3;
   padding: 0;
   border: 0;
-  background: #0a1220;
+  background: var(--bg-input);
   overflow: hidden;
 }
 
@@ -2218,7 +2223,7 @@ textarea.form-control {
 }
 
 .photo-overlay .status-badge {
-  background: rgba(6, 12, 21, 0.75);
+  background: color-mix(in srgb, var(--bg-deep) 75%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -2236,7 +2241,7 @@ textarea.form-control {
   height: 30px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
-  background: rgba(6, 12, 21, 0.7);
+  background: color-mix(in srgb, var(--bg-deep) 70%, transparent);
   color: #fff;
   backdrop-filter: blur(8px);
   transition: background 0.18s ease, color 0.18s ease;
@@ -2253,7 +2258,7 @@ textarea.form-control {
 .photo-info {
   padding: 11px 13px 12px;
   border-top: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(17, 27, 43, 0.9), rgba(10, 17, 29, 0.95));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-panel) 90%, transparent), color-mix(in srgb, var(--bg-card-2) 95%, transparent));
 }
 
 .photo-info strong {
@@ -2280,7 +2285,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   padding: 22px clamp(16px, 5vw, 70px);
-  background: rgba(3, 7, 13, 0.94);
+  background: color-mix(in srgb, var(--bg-deep) 94%, transparent);
   backdrop-filter: blur(18px);
   animation: fadeIn 0.18s ease both;
 }
@@ -2451,7 +2456,7 @@ textarea.form-control {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: #0a1220;
+  background: var(--bg-input);
 }
 
 .saved-photo-card .photo-open {
@@ -2499,7 +2504,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(3, 7, 13, 0.72);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   backdrop-filter: blur(10px);
   animation: fadeIn 0.18s ease both;
 }
@@ -2513,7 +2518,7 @@ textarea.form-control {
   border-radius: 22px;
   overflow: hidden;
   animation: popIn 0.2s ease both;
-  background: linear-gradient(165deg, #141f31, #0a1321);
+  background: linear-gradient(165deg, var(--bg-card), var(--bg-input));
 }
 
 .modal-sm { max-width: 440px; }
@@ -2731,7 +2736,7 @@ textarea.form-control {
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
-  background: rgba(6, 12, 21, 0.24);
+  background: color-mix(in srgb, var(--bg-deep) 24%, transparent);
 }
 
 .notes-sidebar-head {
@@ -2896,7 +2901,7 @@ textarea.form-control {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: rgba(8, 14, 25, 0.24);
+  background: color-mix(in srgb, var(--bg-card-2) 24%, transparent);
 }
 
 .note-editor-empty {
@@ -3321,7 +3326,7 @@ textarea.form-control {
   padding: 13px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #060c16;
+  background: var(--bg-deep);
   overflow-x: auto;
 }
 
@@ -3683,7 +3688,7 @@ textarea.form-control {
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
-  background: rgba(6, 12, 21, 0.24);
+  background: color-mix(in srgb, var(--bg-deep) 24%, transparent);
 }
 
 .chats-sidebar-head {
@@ -3761,7 +3766,7 @@ textarea.form-control {
   font-weight: 750;
   letter-spacing: 0.02em;
   flex: 0 0 auto;
-  background: #1b2a40;
+  background: var(--bg-raised);
 }
 
 .chat-avatar.color-cyan { background: linear-gradient(145deg, #0891b2, #155e75); }
@@ -3786,7 +3791,7 @@ textarea.form-control {
   height: 10px;
   border-radius: 50%;
   background: var(--success);
-  border: 2px solid #0d1624;
+  border: 2px solid var(--bg-elevated);
 }
 
 .chat-list-copy {
@@ -3869,7 +3874,7 @@ textarea.form-control {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: rgba(8, 14, 25, 0.24);
+  background: color-mix(in srgb, var(--bg-card-2) 24%, transparent);
 }
 
 .chat-empty {
@@ -3966,7 +3971,7 @@ textarea.form-control {
   max-width: min(76%, 580px);
   padding: 9px 13px 7px;
   border-radius: 14px 14px 14px 4px;
-  background: #182438;
+  background: var(--bg-raised);
   border: 1px solid var(--line);
 }
 
@@ -3999,7 +4004,7 @@ textarea.form-control {
 }
 
 .message-row.outgoing .message-time {
-  color: rgba(4, 16, 23, 0.58);
+  color: color-mix(in srgb, var(--accent-ink) 58%, transparent);
 }
 
 .chat-start {
@@ -4037,7 +4042,7 @@ textarea.form-control {
   padding: 6px 6px 6px 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(11, 19, 33, 0.9);
+  background: color-mix(in srgb, var(--bg-card-2) 90%, transparent);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -4315,7 +4320,7 @@ textarea.form-control {
   height: 31px;
   border-radius: 50%;
   border: 2px solid transparent;
-  color: #041017;
+  color: var(--accent-ink);
   padding: 0;
   transition: transform 0.16s ease, border-color 0.16s ease;
 }
@@ -4395,53 +4400,6 @@ textarea.form-control {
   box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.1);
 }
 
-.data-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.data-action {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 9px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--text-muted);
-  text-align: left;
-  transition: all 0.16s ease;
-}
-
-.data-action:hover {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-}
-
-.data-action > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.data-action strong {
-  color: var(--text-bright);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.data-action small {
-  color: var(--text-faint);
-  font-size: 0.61rem;
-}
-
-.data-action > .icon {
-  color: var(--text-faint);
-}
-
 .settings-local-note {
   display: flex;
   align-items: flex-start;
@@ -4504,7 +4462,7 @@ textarea.form-control {
   padding: 10px 11px;
   border-radius: 12px;
   border: 1px solid var(--line-strong);
-  background: #131f31;
+  background: var(--bg-raised);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
   animation: toastIn 0.22s ease both;
   pointer-events: auto;
@@ -4623,7 +4581,7 @@ textarea.form-control {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #334155;
+  background: var(--bg-strong);
   color: #fff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -4856,7 +4814,7 @@ textarea.form-control {
     z-index: 1850;
     border: 0;
     padding: 0;
-    background: rgba(3, 7, 13, 0.66);
+    background: color-mix(in srgb, var(--bg-deep) 66%, transparent);
     backdrop-filter: blur(4px);
     opacity: 0;
     pointer-events: none;
@@ -4957,7 +4915,7 @@ textarea.form-control {
     padding: 6px;
     border: 1px solid var(--line-strong);
     border-radius: 18px;
-    background: rgba(11, 19, 31, 0.92);
+    background: color-mix(in srgb, var(--bg-card-2) 92%, transparent);
     backdrop-filter: blur(18px);
     box-shadow: 0 -8px 34px rgba(0, 0, 0, 0.35);
   }
@@ -5480,10 +5438,6 @@ textarea.form-control {
     padding: 14px;
   }
 
-  .data-action small {
-    display: none;
-  }
-
   .vault-setup-card h3 {
     font-size: 1.05rem;
   }
@@ -5708,6 +5662,11 @@ textarea.form-control {
   font-size: 0.78rem;
 }
 
+.upload-row.queued,
+.upload-row.uploading {
+  grid-template-columns: auto minmax(0, 1fr) auto 120px auto;
+}
+
 .upload-row.done {
   color: var(--success);
 }
@@ -5819,5 +5778,15 @@ textarea.form-control {
 
   .upload-row .upload-bar {
     grid-column: 1 / -1;
+  }
+
+  .upload-row.queued,
+  .upload-row.uploading {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .upload-row .upload-cancel {
+    grid-row: 1;
+    grid-column: 4;
   }
 }

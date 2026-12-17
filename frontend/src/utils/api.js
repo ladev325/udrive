@@ -16,7 +16,7 @@ function signalUnauthorized(path, status) {
   if (status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
 }
 
-export async function apiRequest(path, { method = 'GET', json, body, headers = {}, signal } = {}) {
+export async function apiRequest(path, { method = 'GET', json, body, headers = {}, signal, keepalive } = {}) {
   const allHeaders = { ...headers };
   let payload = body;
   if (json !== undefined) {
@@ -26,7 +26,7 @@ export async function apiRequest(path, { method = 'GET', json, body, headers = {
 
   let response;
   try {
-    response = await fetch(path, { method, headers: allHeaders, body: payload, credentials: 'same-origin', signal });
+    response = await fetch(path, { method, headers: allHeaders, body: payload, credentials: 'same-origin', signal, keepalive });
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw new ApiError('NETWORK_ERROR', 0);
@@ -156,3 +156,17 @@ export function downloadItem(item) {
   link.remove();
   return true;
 }
+
+// ---- notes ----------------------------------------------------------------------
+
+export const listNotes = async () => {
+  const data = await apiRequest('/api/notes');
+  return Array.isArray(data) ? data : [];
+};
+
+export const createNote = (fields = {}) => apiRequest('/api/notes', { method: 'POST', json: fields });
+
+export const updateNote = (id, patch, { keepalive = false } = {}) =>
+  apiRequest(`/api/notes/${enc(id)}`, { method: 'PATCH', json: patch, keepalive });
+
+export const deleteNote = (id) => apiRequest(`/api/notes/${enc(id)}`, { method: 'DELETE' });

@@ -16,11 +16,13 @@ class MongoDb
 
     public IMongoCollection<User> Users { get; }
     public IMongoCollection<DriveItem> DriveItems { get; }
+    public IMongoCollection<Note> Notes { get; }
 
     public MongoDb(IMongoDatabase database)
     {
         Users = database.GetCollection<User>("users");
         DriveItems = database.GetCollection<DriveItem>("driveItems");
+        Notes = database.GetCollection<Note>("notes");
     }
 
     public async Task CreateIndexes()
@@ -38,5 +40,8 @@ class MongoDb
             new CreateIndexModel<DriveItem>(keys.Ascending(i => i.UserId).Ascending(i => i.TrashedAt)),
             new CreateIndexModel<DriveItem>(keys.Ascending(i => i.IsTrashRoot).Ascending(i => i.TrashedAt)),
         ]);
+
+        await Notes.Indexes.CreateOneAsync(
+            new CreateIndexModel<Note>(Builders<Note>.IndexKeys.Ascending(n => n.UserId).Descending(n => n.UpdatedAt)));
     }
 }

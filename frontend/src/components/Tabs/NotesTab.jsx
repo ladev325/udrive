@@ -3,7 +3,7 @@ import Icon from '../Icon';
 import EmptyState from '../EmptyState';
 import ConfirmDialog from '../ConfirmDialog';
 import Markdown from '../../utils/markdown';
-import { formatDate, uid } from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 import { interpolate } from '../../utils/i18n';
 
 const NOTE_COLORS = ['cyan', 'violet', 'amber', 'green', 'rose'];
@@ -27,7 +27,10 @@ function excerpt(body = '') {
 
 export default function NotesTab({
   notes,
-  setNotes,
+  saving,
+  onCreate,
+  onUpdate,
+  onRemove,
   t,
   lang,
   searchQuery,
@@ -43,9 +46,7 @@ export default function NotesTab({
   const [preview, setPreview] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [saveState, setSaveState] = useState('saved');
   const textareaRef = useRef(null);
-  const saveTimer = useRef(null);
   const lastCreateSignal = useRef(0);
 
   const query = searchQuery.trim().toLowerCase();
@@ -63,32 +64,14 @@ export default function NotesTab({
   const regularNotes = sortedNotes.filter((note) => !note.pinned);
   const selectedNote = notes.find((note) => note.id === selectedId) || null;
 
-  useEffect(
-    () => () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    },
-    [],
-  );
-
-  const createNote = useCallback(() => {
-    const now = Date.now();
-    const note = {
-      id: uid('note'),
-      title: '',
-      body: '',
-      tags: [],
-      color: NOTE_COLORS[notes.length % NOTE_COLORS.length],
-      pinned: false,
-      createdAt: now,
-      updatedAt: now,
-    };
+  const createNote = useCallback(async () => {
     onClearSearch?.();
-    setNotes((current) => [note, ...current]);
+    const note = await onCreate({ color: NOTE_COLORS[notes.length % NOTE_COLORS.length] });
+    if (!note) return;
     setSelectedId(note.id);
     setPreview(false);
-    setSaveState('saved');
     window.setTimeout(() => textareaRef.current?.focus(), 80);
-  }, [notes.length, onClearSearch, setNotes]);
+  }, [notes.length, onClearSearch, onCreate]);
 
   useEffect(() => {
     if (createSignal !== lastCreateSignal.current) {
@@ -100,20 +83,9 @@ export default function NotesTab({
     }
   }, [createSignal, createNote, onCreateSignalHandled]);
 
-  const markSaving = () => {
-    setSaveState('saving');
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => setSaveState('saved'), 650);
-  };
-
   const updateNote = (patch) => {
     if (!selectedNote) return;
-    markSaving();
-    setNotes((current) =>
-      current.map((note) =>
-        note.id === selectedNote.id ? { ...note, ...patch, updatedAt: Date.now() } : note,
-      ),
-    );
+    onUpdate(selectedNote.id, patch);
   };
 
   const addTag = () => {
@@ -131,12 +103,13 @@ export default function NotesTab({
     updateNote({ tags: (selectedNote.tags || []).filter((item) => item !== tag) });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    const remaining = notes.filter((note) => note.id !== deleteTarget.id);
-    setNotes(remaining);
-    setSelectedId(remaining[0]?.id || null);
+    const target = deleteTarget;
     setDeleteTarget(null);
+    if (!(await onRemove(target.id))) return;
+    const remaining = notes.filter((note) => note.id !== target.id);
+    setSelectedId(remaining[0]?.id || null);
     notify(t.notes.deleted, 'success');
   };
 
@@ -201,7 +174,6 @@ export default function NotesTab({
         setSelectedId(note.id);
         setPreview(false);
         setTagInput('');
-        setSaveState('saved');
       }}
     >
       <span className="note-item-stripe" aria-hidden="true" />
@@ -304,12 +276,12 @@ export default function NotesTab({
                 </button>
                 <div className="note-head-meta">
                   <span>
-                    {saveState === 'saving' ? (
+                    {saving ? (
                       <Icon name="loader" size={14} className="spin" />
                     ) : (
                       <Icon name="check" size={14} />
                     )}
-                    {saveState === 'saving' ? t.notes.saving : t.notes.saved}
+                    {saving ? t.notes.saving : t.notes.saved}
                   </span>
                 </div>
                 <div className="note-head-actions">
@@ -453,9 +425,9 @@ export default function NotesTab({
                 <span className="dot-separator" />
                 <span>{interpolate(t.notes.characters, { count: (selectedNote.body || '').length })}</span>
                 <span className="statusbar-spacer" />
-                <span className={saveState === 'saving' ? 'saving' : 'saved'}>
-                  <Icon name={saveState === 'saving' ? 'loader' : 'check'} size={13} className={saveState === 'saving' ? 'spin' : ''} />
-                  {saveState === 'saving' ? t.notes.saving : t.notes.saved}
+                <span className={saving ? 'saving' : 'saved'}>
+                  <Icon name={saving ? 'loader' : 'check'} size={13} className={saving ? 'spin' : ''} />
+                  {saving ? t.notes.saving : t.notes.saved}
                 </span>
               </div>
             </>

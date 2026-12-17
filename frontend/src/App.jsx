@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { translations } from './data/translations';
 import AuthScreen from './components/AuthScreen';
@@ -6,6 +6,7 @@ import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import ToastStack from './components/Toast';
 import useToasts from './hooks/useToasts';
+import useNotes from './hooks/useNotes';
 
 import FilesTab from './components/Tabs/FilesTab';
 import PhotosTab from './components/Tabs/PhotosTab';
@@ -24,6 +25,7 @@ import { driveErrorMessage, setDriveLimits } from './utils/driveErrors';
 import { interpolate } from './utils/i18n';
 import { uid } from './utils/formatters';
 import { getVaultConfig } from './utils/vault';
+import { accentColorOf, normalizeAccent } from './utils/accent';
 import Icon from './components/Icon';
 
 const ALLOWED_TABS = ['files', 'photos', 'saved', 'trash', 'notes', 'vault', 'settings'];
@@ -83,44 +85,6 @@ function MobileTabBar({ activeTab, onNavigate, onOpenMenu, t }) {
   );
 }
 
-function seedNotes(t) {
-  const now = Date.now();
-  return [
-    {
-      id: uid('note'),
-      title: t.seed.welcomeTitle,
-      body: t.seed.welcomeBody,
-      tags: [t.seed.welcomeTag],
-      color: 'cyan',
-      pinned: true,
-      createdAt: now - 120000,
-      updatedAt: now - 120000,
-    },
-    {
-      id: uid('note'),
-      title: t.seed.ideasTitle,
-      body: t.seed.ideasBody,
-      tags: [t.seed.ideasTag],
-      color: 'violet',
-      pinned: false,
-      createdAt: now - 600000,
-      updatedAt: now - 600000,
-    },
-  ];
-}
-
-function readJSON(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-
 function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, onLogout }) {
   const [activeTab, setActiveTab] = useState(() => {
     const stored = localStorage.getItem('nexus_tab');
@@ -136,10 +100,6 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
   // null = no vault yet; otherwise the server-side vault config (salt + password check).
   const [vaultConfig, setVaultConfig] = useState(null);
 
-  const [notes, setNotes] = useState(() => {
-    const stored = readJSON(`nexus_notes_${user.id}`, null);
-    return Array.isArray(stored) ? stored : seedNotes(t);
-  });
   // Drive: storage numbers for the sidebar, the open folder, and a counter that makes tabs reload.
   const [storage, setStorage] = useState({ used: 0, quota: 0, maxFileSize: 0, savedCount: 0, trashCount: 0 });
   const [folderId, setFolderId] = useState(null);
@@ -147,6 +107,10 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
   const [uploads, setUploads] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const { toasts, notify, dismiss } = useToasts();
+  const uploadControllers = useRef(new Map());
+  const handleNotesError = useCallback(() => notify(t.notes.saveError, 'error'), [notify, t.notes.saveError]);
+  const notesStore = useNotes({ onError: handleNotesError });
+  const { load: loadNotes } = notesStore;
 
   const refreshStorage = useCallback(async () => {
     try {
@@ -163,12 +127,12 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
     refreshStorage();
   }, [refreshStorage]);
 
-  // Files, photos and the vault live on the udrive server; notes stay in this browser.
   useEffect(() => {
     let mounted = true;
+    localStorage.removeItem(`nexus_notes_${user.id}`);
     const loadData = async () => {
       try {
-        const [serverVault] = await Promise.all([getVaultConfig(), refreshStorage()]);
+        const [serverVault] = await Promise.all([getVaultConfig(), refreshStorage(), loadNotes()]);
         if (!mounted) return;
         setVaultConfig(serverVault);
         if (!serverVault && !localStorage.getItem(`nexus_vault_prompt_${user.id}`)) setShowVaultSetup(true);
@@ -186,17 +150,6 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
     // Loads once per user; notify/t are only used for the error toast.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(`nexus_notes_${user.id}`, JSON.stringify(notes));
-      } catch (error) {
-        console.error('Не удалось сохранить заметки:', error);
-      }
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [notes, user.id]);
 
   useEffect(() => localStorage.setItem('nexus_tab', activeTab), [activeTab]);
 
@@ -256,21 +209,36 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
       }
 
       const batch = files.map((file) => ({ id: uid('up'), file, name: file.name, progress: 0, status: 'queued' }));
+      batch.forEach((entry) => uploadControllers.current.set(entry.id, new AbortController()));
       setUploads((current) => [...current, ...batch]);
       const update = (id, patch) =>
         setUploads((current) => current.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
 
       let done = 0;
       for (const entry of batch) {
+        const controller = uploadControllers.current.get(entry.id);
+        if (!controller || controller.signal.aborted) {
+          uploadControllers.current.delete(entry.id);
+          continue;
+        }
         update(entry.id, { status: 'uploading' });
         try {
-          await uploadFile(entry.file, parentId, { onProgress: (progress) => update(entry.id, { progress }) });
+          await uploadFile(entry.file, parentId, {
+            onProgress: (progress) => update(entry.id, { progress }),
+            signal: controller.signal,
+          });
           update(entry.id, { status: 'done', progress: 1 });
           done += 1;
           handleDriveChanged();
         } catch (error) {
-          update(entry.id, { status: 'error', error: driveErrorMessage(t, error) });
-          notify(`${entry.name}: ${driveErrorMessage(t, error)}`, 'error');
+          if (controller.signal.aborted) {
+            handleDriveChanged();
+          } else {
+            update(entry.id, { status: 'error', error: driveErrorMessage(t, error) });
+            notify(`${entry.name}: ${driveErrorMessage(t, error)}`, 'error');
+          }
+        } finally {
+          uploadControllers.current.delete(entry.id);
         }
       }
       if (done > 0) {
@@ -289,6 +257,11 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
     (id) => setUploads((current) => current.filter((entry) => entry.id !== id)),
     [],
   );
+
+  const cancelUpload = useCallback((id) => {
+    uploadControllers.current.get(id)?.abort();
+    setUploads((current) => current.filter((entry) => entry.id !== id));
+  }, []);
 
   // The new vault stays locked: its password is asked again when the vault tab is opened.
   const handleVaultSetupCreated = (_key, config) => {
@@ -317,7 +290,7 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
   if (!isLoaded) return <LoadingScreen t={t} />;
 
   return (
-    <div className="app-shell" style={{ '--accent': accentColor }}>
+    <div className="app-shell">
       <Sidebar
         activeTab={activeTab}
         onNavigate={handleNavigate}
@@ -325,7 +298,7 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
         user={user}
         savedCount={storage.savedCount}
         trashCount={storage.trashCount}
-        notesCount={notes.length}
+        notesCount={notesStore.notes.length}
         usedBytes={storage.used}
         quotaBytes={storage.quota}
         onQuickUpload={() => {
@@ -380,6 +353,7 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
                 onOpenUploadModal={() => setShowUpload(true)}
                 uploads={uploads}
                 onDismissUpload={dismissUpload}
+                onCancelUpload={cancelUpload}
                 newFolderSignal={newFolderSignal}
                 onNewFolderSignalHandled={handleNewFolderSignalHandled}
               />
@@ -389,8 +363,11 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
             {activeTab === 'trash' && <TrashTab {...driveProps} />}
             {activeTab === 'notes' && (
               <NotesTab
-                notes={notes}
-                setNotes={setNotes}
+                notes={notesStore.notes}
+                saving={notesStore.saving}
+                onCreate={notesStore.create}
+                onUpdate={notesStore.update}
+                onRemove={notesStore.remove}
                 t={t}
                 lang={lang}
                 searchQuery={searchQuery}
@@ -420,10 +397,7 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
                 t={t}
                 onLogout={onLogout}
                 onNavigate={handleNavigate}
-                notes={notes}
-                setNotes={setNotes}
                 vaultConfigured={Boolean(vaultConfig)}
-                notify={notify}
               />
             )}
           </div>
@@ -463,9 +437,7 @@ export default function App() {
     const stored = localStorage.getItem('nexus_lang');
     return ['en', 'ua', 'ru'].includes(stored) ? stored : 'en';
   });
-  const [accentColor, setAccentColor] = useState(
-    () => localStorage.getItem('nexus_accent') || '#22d3ee',
-  );
+  const [accentColor, setAccentColor] = useState(() => normalizeAccent(localStorage.getItem('nexus_accent')));
   const [user, setUser] = useState(undefined);
 
   const t = translations[lang] || translations.en;
@@ -477,7 +449,8 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('nexus_accent', accentColor);
-    document.documentElement.style.setProperty('--accent', accentColor);
+    document.documentElement.style.setProperty('--accent-tint', accentColor);
+    document.documentElement.style.setProperty('--accent', accentColorOf(accentColor));
   }, [accentColor]);
 
   useEffect(() => {
