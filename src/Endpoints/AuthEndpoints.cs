@@ -46,9 +46,7 @@ static class AuthEndpoints
         group.MapGet("/me", async (HttpContext ctx, UserManager users) =>
         {
             // Looks the user up again so a deleted account can't keep using an old cookie.
-            if (!int.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out int id))
-                return Error("UNAUTHORIZED", 401);
-            var user = await users.FindById(id);
+            var user = await users.FindById(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier));
             if (user == null)
             {
                 await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -73,7 +71,7 @@ static class AuthEndpoints
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.NameIdentifier, user.Id),
             new(ClaimTypes.Name, user.Username),
             new(ClaimTypes.Email, user.Email),
         };

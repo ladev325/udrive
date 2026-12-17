@@ -136,15 +136,6 @@ export default function AuthScreen({ lang, setLang, t, onLogin }) {
             </li>
             <li>
               <span className="feature-icon">
-                <Icon name="smartphone" size={18} />
-              </span>
-              <span>
-                <strong>{t.auth.featureSyncTitle}</strong>
-                <small>{t.auth.featureSyncText}</small>
-              </span>
-            </li>
-            <li>
-              <span className="feature-icon">
                 <Icon name="notes" size={18} />
               </span>
               <span>

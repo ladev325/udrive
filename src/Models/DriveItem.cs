@@ -1,31 +1,28 @@
-using System.ComponentModel.DataAnnotations;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
-// A file or folder in a user's drive. Only metadata lives in SQLite; file contents are blobs on disk
-// (DATABASE_FILES_DIR/<username>/<space>/<id><ext>).
+// A file or folder in a user's drive.
 class DriveItem
 {
-    [Key, MaxLength(32)]
+    [BsonId]
     public string Id { get; set; } = "";
 
-    public int UserId { get; set; }
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string UserId { get; set; } = "";
 
     // "files" = the normal drive (folders, files, photos), "vault" = files encrypted in the browser.
-    [Required, MaxLength(8)]
     public string Space { get; set; } = DriveSpaces.Files;
 
     // null = in the root folder.
-    [MaxLength(32)]
     public string? ParentId { get; set; }
 
     public bool IsFolder { get; set; }
 
     // Empty for vault files: their real name is inside Secret.
-    [Required, MaxLength(255)]
     public string Name { get; set; } = "";
 
     public long Size { get; set; }
 
-    [Required, MaxLength(255)]
     public string Mime { get; set; } = "application/octet-stream";
 
     // Unix milliseconds (what the frontend uses).
@@ -42,6 +39,8 @@ class DriveItem
 
     // Vault only: encrypted { name, mime, size } made by the browser.
     public string? Secret { get; set; }
+
+    public string? BlobId { get; set; }
 }
 
 static class DriveSpaces

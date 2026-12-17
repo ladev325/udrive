@@ -56,12 +56,6 @@ const paths = {
       <circle cx="8" cy="17" r="2" />
     </>
   ),
-  smartphone: (
-    <>
-      <rect x="7" y="2" width="10" height="20" rx="2.5" />
-      <path d="M11 18h2" />
-    </>
-  ),
   refresh: (
     <>
       <path d="M20 11a8 8 0 0 0-14.8-4L3 9" />

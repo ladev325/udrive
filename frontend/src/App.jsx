@@ -25,9 +25,8 @@ import { interpolate } from './utils/i18n';
 import { uid } from './utils/formatters';
 import { getVaultConfig } from './utils/vault';
 import Icon from './components/Icon';
-import TabHeader from './components/TabHeader';
 
-const ALLOWED_TABS = ['files', 'photos', 'saved', 'trash', 'notes', 'vault', 'sync', 'settings'];
+const ALLOWED_TABS = ['files', 'photos', 'saved', 'trash', 'notes', 'vault', 'settings'];
 const MOBILE_NAV = ['files', 'photos', 'saved', 'notes'];
 
 function Brand() {
@@ -132,7 +131,6 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [showVaultSetup, setShowVaultSetup] = useState(false);
-  const [vaultKey, setVaultKey] = useState(null);
   const [notesCreateSignal, setNotesCreateSignal] = useState(0);
   const [newFolderSignal, setNewFolderSignal] = useState(0);
   // null = no vault yet; otherwise the server-side vault config (salt + password check).
@@ -205,25 +203,6 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
   useEffect(() => {
     document.documentElement.lang = lang === 'ua' ? 'uk' : lang;
   }, [lang]);
-
-  useEffect(() => {
-    if (!vaultKey) return undefined;
-    let timer;
-    const arm = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setVaultKey(null);
-        notify(t.vault.lockedToast, 'info');
-      }, 10 * 60 * 1000);
-    };
-    const events = ['pointerdown', 'keydown'];
-    events.forEach((event) => document.addEventListener(event, arm));
-    arm();
-    return () => {
-      if (timer) window.clearTimeout(timer);
-      events.forEach((event) => document.removeEventListener(event, arm));
-    };
-  }, [vaultKey, notify, t.vault.lockedToast]);
 
   useEffect(() => {
     if (!sidebarOpen) return undefined;
@@ -311,10 +290,10 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
     [],
   );
 
-  const handleVaultSetupCreated = (key, config) => {
+  // The new vault stays locked: its password is asked again when the vault tab is opened.
+  const handleVaultSetupCreated = (_key, config) => {
     localStorage.setItem(`nexus_vault_prompt_${user.id}`, '1');
     setVaultConfig(config);
-    setVaultKey(key);
     setShowVaultSetup(false);
     notify(t.vault.setupDone, 'success');
   };
@@ -425,18 +404,11 @@ function MainDashboard({ user, lang, setLang, accentColor, setAccentColor, t, on
               <VaultTab
                 vaultConfig={vaultConfig}
                 setVaultConfig={setVaultConfig}
-                vaultKey={vaultKey}
-                setVaultKey={setVaultKey}
                 onStorageChanged={refreshStorage}
                 t={t}
                 lang={lang}
                 notify={notify}
               />
-            )}
-            {activeTab === 'sync' && (
-              <section className="glass-panel tab-panel">
-                <TabHeader icon="smartphone" title={t.sync.title} />
-              </section>
             )}
             {activeTab === 'settings' && (
               <SettingsTab

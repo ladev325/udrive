@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Net.Http.Headers;
+using MongoDB.Bson;
 
 public record NameRequest(string? Name, string? ParentId);
 public record MoveRequest(string? ParentId);
@@ -49,7 +51,7 @@ static class DriveEndpoints
 
         // Raw upload: the body is the file itself; ?parentId=&name= say where it goes.
         d.MapPost("/upload", async (string? parentId, string? name, HttpRequest request, ClaimsPrincipal user, DriveService drive) =>
-            ToDto(await drive.Upload(UserId(user), Username(user), DriveSpaces.Files, parentId, name,
+            ToDto(await drive.Upload(UserId(user), DriveSpaces.Files, parentId, name,
                 request.ContentType, request.ContentLength, request.Body, null, request.HttpContext.RequestAborted)));
 
         d.MapPost("/items/{id}/rename", async (string id, NameRequest req, ClaimsPrincipal user, DriveService drive) =>
@@ -68,14 +70,12 @@ static class DriveEndpoints
             return Results.NoContent();
         });
 
-        d.MapGet("/items/{id}/content", async (string id, bool? download, HttpContext ctx, DriveService drive, BlobStore blobs) =>
+        d.MapGet("/items/{id}/content", async (string id, bool? download, HttpContext ctx, DriveService drive, GoogleDriveStore store) =>
         {
             var item = await drive.GetFile(UserId(ctx.User), id);
-            ProtectDownload(ctx);
-            var path = blobs.BlobPath(Username(ctx.User), item.Space, item.Id);
-            return download != true && DriveService.IsImage(item) && item.Mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
-                ? Results.File(path, item.Mime, enableRangeProcessing: true)
-                : Results.File(path, "application/octet-stream", item.Name, enableRangeProcessing: true);
+            var inline = download != true && DriveService.IsImage(item) && item.Mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+            await StreamBlob(ctx, store, item, inline ? item.Mime : "application/octet-stream", inline ? null : item.Name);
+            return Results.Empty;
         });
 
         d.MapGet("/items/{id}/zip", async (string id, HttpContext ctx, DriveService drive) =>
@@ -90,7 +90,7 @@ static class DriveEndpoints
             // ZipArchive writes its index synchronously when it is closed.
             var bodyControl = ctx.Features.Get<IHttpBodyControlFeature>();
             if (bodyControl != null) bodyControl.AllowSynchronousIO = true;
-            await drive.WriteZip(UserId(ctx.User), Username(ctx.User), folder, ctx.Response.Body, ctx.RequestAborted);
+            await drive.WriteZip(UserId(ctx.User), folder, ctx.Response.Body, ctx.RequestAborted);
             return Results.Empty;
         });
 
@@ -103,13 +103,13 @@ static class DriveEndpoints
 
         d.MapDelete("/trash/{id}", async (string id, ClaimsPrincipal user, DriveService drive) =>
         {
-            await drive.DeleteForever(UserId(user), Username(user), id);
+            await drive.DeleteForever(UserId(user), id);
             return Results.NoContent();
         });
 
         d.MapDelete("/trash", async (ClaimsPrincipal user, DriveService drive) =>
         {
-            await drive.EmptyTrash(UserId(user), Username(user));
+            await drive.EmptyTrash(UserId(user));
             return Results.NoContent();
         });
     }
@@ -137,14 +137,64 @@ static class DriveEndpoints
         ctx.Response.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'";
     }
 
-    public static int UserId(ClaimsPrincipal user) =>
-        int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-            ? id : throw new DriveException("UNAUTHORIZED", 401);
-
-    public static string Username(ClaimsPrincipal user)
+    public static string UserId(ClaimsPrincipal user)
     {
-        var name = user.FindFirstValue(ClaimTypes.Name);
-        return UserManager.IsValidUsername(name) ? name! : throw new DriveException("UNAUTHORIZED", 401);
+        var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return ObjectId.TryParse(id, out _) ? id! : throw new DriveException("UNAUTHORIZED", 401);
+    }
+
+    public static async Task StreamBlob(HttpContext ctx, GoogleDriveStore store, DriveItem item, string contentType, string? downloadName)
+    {
+        ProtectDownload(ctx);
+        var response = ctx.Response;
+        response.ContentType = contentType;
+        response.Headers.AcceptRanges = "bytes";
+        if (downloadName != null)
+        {
+            var disposition = new ContentDispositionHeaderValue("attachment");
+            disposition.SetHttpFileName(downloadName);
+            response.Headers.ContentDisposition = disposition.ToString();
+        }
+
+        long size = item.Size;
+        if (item.BlobId == null || size == 0)
+        {
+            response.ContentLength = 0;
+            return;
+        }
+
+        var range = ctx.Request.GetTypedHeaders().Range;
+        if (range != null && range.Unit.Equals("bytes", StringComparison.OrdinalIgnoreCase) && range.Ranges.Count == 1)
+        {
+            var r = range.Ranges.First();
+            long from, to;
+            if (r.From is { } start)
+            {
+                from = start;
+                to = Math.Min(r.To ?? size - 1, size - 1);
+            }
+            else
+            {
+                from = Math.Max(0, size - (r.To ?? 0));
+                to = size - 1;
+            }
+
+            if (from > to || from >= size)
+            {
+                response.StatusCode = StatusCodes.Status416RangeNotSatisfiable;
+                response.Headers.ContentRange = $"bytes */{size}";
+                return;
+            }
+
+            response.StatusCode = StatusCodes.Status206PartialContent;
+            response.Headers.ContentRange = $"bytes {from}-{to}/{size}";
+            response.ContentLength = to - from + 1;
+            await store.DownloadAsync(item.BlobId, response.Body, (from, to), ctx.RequestAborted);
+            return;
+        }
+
+        response.ContentLength = size;
+        await store.DownloadAsync(item.BlobId, response.Body, null, ctx.RequestAborted);
     }
 
     // Turns DriveException into {"error": CODE} responses.

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Bson;
+using MongoDB.Driver;
 using System.Text.RegularExpressions;
 
 // Error codes are sent to the frontend as-is and translated there.
@@ -20,11 +21,11 @@ partial class UserManager
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")]
     private static partial Regex EmailRegex();
 
-    private readonly AppDb _appDb;
+    private readonly MongoDb _db;
     private readonly IPasswordHasher<User> _hasher;
-    public UserManager(AppDb appDb, IPasswordHasher<User> hasher)
+    public UserManager(MongoDb db, IPasswordHasher<User> hasher)
     {
-        _appDb = appDb;
+        _db = db;
         _hasher = hasher;
     }
 
@@ -43,25 +44,25 @@ partial class UserManager
         if (password.Length < MinPasswordLength) throw new AuthException("PASSWORD_SHORT");
         if (password.Length > MaxPasswordLength) throw new AuthException("PASSWORD_LONG");
 
-        // Usernames are folder names: treat "Bob" and "bob" as the same to avoid confusing look-alikes.
-        string lowerUsername = cleanUsername.ToLowerInvariant();
-        if (await _appDb.Users.AnyAsync(u => u.Username.ToLower() == lowerUsername))
+        if (await _db.Users.Find(u => u.Username == cleanUsername, new FindOptions { Collation = MongoDb.CaseInsensitive }).AnyAsync())
             throw new AuthException("USERNAME_TAKEN");
-        if (await _appDb.Users.AnyAsync(u => u.Email == cleanEmail))
+        if (await _db.Users.Find(u => u.Email == cleanEmail).AnyAsync())
             throw new AuthException("EMAIL_TAKEN");
 
-        var user = new User { Username = cleanUsername, Email = cleanEmail, CreatedAt = DateTime.UtcNow };
+        var user = new User
+        {
+            Id = ObjectId.GenerateNewId().ToString(), Username = cleanUsername, Email = cleanEmail, CreatedAt = DateTime.UtcNow,
+        };
         user.PasswordHash = _hasher.HashPassword(user, password);
 
-        _appDb.Users.Add(user);
         try
         {
-            await _appDb.SaveChangesAsync();
+            await _db.Users.InsertOneAsync(user);
         }
-        catch (DbUpdateException)
+        catch (MongoWriteException ex) when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
         {
             // Lost a race against a concurrent signup with the same email/username.
-            throw new AuthException("EMAIL_TAKEN");
+            throw new AuthException(ex.WriteError.Message.Contains("username_unique") ? "USERNAME_TAKEN" : "EMAIL_TAKEN");
         }
         return user;
     }
@@ -70,7 +71,7 @@ partial class UserManager
     {
         string cleanEmail = NormalizeEmail(email);
         password ??= "";
-        var user = await _appDb.Users.FirstOrDefaultAsync(u => u.Email == cleanEmail);
+        var user = await _db.Users.Find(u => u.Email == cleanEmail).FirstOrDefaultAsync();
         if (user == null || password.Length > MaxPasswordLength)
             return null;
 
@@ -79,10 +80,11 @@ partial class UserManager
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = _hasher.HashPassword(user, password);
-            await _appDb.SaveChangesAsync();
+            await _db.Users.UpdateOneAsync(u => u.Id == user.Id, Builders<User>.Update.Set(u => u.PasswordHash, user.PasswordHash));
         }
         return user;
     }
 
-    public Task<User?> FindById(int id) => _appDb.Users.FirstOrDefaultAsync(u => u.Id == id);
+    public async Task<User?> FindById(string? id) =>
+        ObjectId.TryParse(id, out _) ? await _db.Users.Find(u => u.Id == id).FirstOrDefaultAsync() : null;
 }

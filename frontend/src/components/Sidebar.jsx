@@ -21,7 +21,6 @@ const sections = [
     key: 'security',
     items: [
       { tab: 'vault', icon: 'lock', label: 'vault' },
-      { tab: 'sync', icon: 'smartphone', label: 'sync' },
       { tab: 'settings', icon: 'settings', label: 'settings' },
     ],
   },

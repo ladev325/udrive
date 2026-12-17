@@ -24,7 +24,11 @@ function getExtension(name = '') {
   return parts.pop().slice(0, 4).toUpperCase();
 }
 
-export default function VaultTab({ vaultConfig, setVaultConfig, vaultKey, setVaultKey, onStorageChanged, t, lang, notify }) {
+// The vault password is never stored. The key derived from it is a non-extractable CryptoKey kept
+// only in this component's state, so it is dropped when the tab is left (or after 10 minutes idle)
+// and the password has to be typed again.
+export default function VaultTab({ vaultConfig, setVaultConfig, onStorageChanged, t, lang, notify }) {
+  const [vaultKey, setVaultKey] = useState(null);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
@@ -36,6 +40,25 @@ export default function VaultTab({ vaultConfig, setVaultConfig, vaultKey, setVau
   const [busyId, setBusyId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [resetRequested, setResetRequested] = useState(false);
+
+  useEffect(() => {
+    if (!vaultKey) return undefined;
+    let timer;
+    const arm = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setVaultKey(null);
+        notify(t.vault.lockedToast, 'info');
+      }, 10 * 60 * 1000);
+    };
+    const events = ['pointerdown', 'keydown'];
+    events.forEach((event) => document.addEventListener(event, arm));
+    arm();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      events.forEach((event) => document.removeEventListener(event, arm));
+    };
+  }, [vaultKey, notify, t.vault.lockedToast]);
 
   useEffect(() => {
     if (!vaultKey) return undefined;
@@ -191,7 +214,9 @@ export default function VaultTab({ vaultConfig, setVaultConfig, vaultKey, setVau
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={t.vault.passphrasePlaceholder}
-                  autoComplete="current-password"
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-lpignore="true"
                   autoFocus
                 />
                 <button

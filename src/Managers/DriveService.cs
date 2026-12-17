@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO.Compression;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 record DriveLimits(long QuotaBytes, long MaxFileBytes, TimeSpan TrashLifetime);
 
@@ -18,17 +18,17 @@ class DriveService
         [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif", ".svg", ".ico", ".heic", ".heif"];
 
     // Per-user lock + bytes of uploads in progress, so parallel uploads can't overshoot the quota.
-    private static readonly ConcurrentDictionary<int, SemaphoreSlim> UserLocks = new();
-    private static readonly ConcurrentDictionary<int, long> Reserved = new();
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> UserLocks = new();
+    private static readonly ConcurrentDictionary<string, long> Reserved = new();
 
-    private readonly AppDb _db;
-    private readonly BlobStore _blobs;
+    private readonly MongoDb _db;
+    private readonly GoogleDriveStore _store;
     private readonly DriveLimits _limits;
 
-    public DriveService(AppDb db, BlobStore blobs, DriveLimits limits)
+    public DriveService(MongoDb db, GoogleDriveStore store, DriveLimits limits)
     {
         _db = db;
-        _blobs = blobs;
+        _store = store;
         _limits = limits;
     }
 
@@ -64,11 +64,11 @@ class DriveService
         }
     }
 
-    private Task<List<string>> SiblingNames(int userId, string? parentId, string? exceptId = null) =>
+    private Task<List<string>> SiblingNames(string userId, string? parentId, string? exceptId = null) =>
         _db.DriveItems
-            .Where(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.ParentId == parentId
-                        && i.TrashedAt == null && i.Id != exceptId)
-            .Select(i => i.Name).ToListAsync();
+            .Find(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.ParentId == parentId
+                       && i.TrashedAt == null && i.Id != exceptId)
+            .Project(i => i.Name).ToListAsync();
 
     public static bool IsImage(DriveItem item) =>
         !item.IsFolder && item.Space == DriveSpaces.Files
@@ -77,24 +77,39 @@ class DriveService
 
     // ---- lookups ------------------------------------------------------------------------------
 
-    private Task<List<DriveItem>> AllItems(int userId, string space = DriveSpaces.Files) =>
-        _db.DriveItems.Where(i => i.UserId == userId && i.Space == space).ToListAsync();
+    private Task<List<DriveItem>> AllItems(string userId, string space = DriveSpaces.Files) =>
+        _db.DriveItems.Find(i => i.UserId == userId && i.Space == space).ToListAsync();
 
-    private async Task<DriveItem> Find(int userId, string? id, string space = DriveSpaces.Files)
+    private async Task<DriveItem> Find(string userId, string? id, string space = DriveSpaces.Files)
     {
-        if (!BlobStore.IsValidId(id)) throw new DriveException("NOT_FOUND", 404);
-        return await _db.DriveItems.FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId && i.Space == space)
+        if (!GoogleDriveStore.IsValidId(id)) throw new DriveException("NOT_FOUND", 404);
+        return await _db.DriveItems.Find(i => i.Id == id && i.UserId == userId && i.Space == space).FirstOrDefaultAsync()
                ?? throw new DriveException("NOT_FOUND", 404);
     }
 
-    private async Task<DriveItem> FindActive(int userId, string? id)
+    private Task Save(DriveItem item) => _db.DriveItems.ReplaceOneAsync(i => i.Id == item.Id, item);
+
+    private async Task SaveAll(IEnumerable<DriveItem> items)
+    {
+        var writes = items.Select(item => new ReplaceOneModel<DriveItem>(
+            Builders<DriveItem>.Filter.Eq(i => i.Id, item.Id), item)).ToList();
+        if (writes.Count > 0) await _db.DriveItems.BulkWriteAsync(writes);
+    }
+
+    private async Task Delete(IEnumerable<DriveItem> items)
+    {
+        var ids = items.Select(i => i.Id).ToList();
+        if (ids.Count > 0) await _db.DriveItems.DeleteManyAsync(i => ids.Contains(i.Id));
+    }
+
+    private async Task<DriveItem> FindActive(string userId, string? id)
     {
         var item = await Find(userId, id);
         return item.TrashedAt == null ? item : throw new DriveException("NOT_FOUND", 404);
     }
 
     // null/"" = root; otherwise an existing folder that is not in the trash.
-    private async Task<string?> ResolveFolder(int userId, string? folderId)
+    private async Task<string?> ResolveFolder(string userId, string? folderId)
     {
         if (string.IsNullOrEmpty(folderId)) return null;
         var folder = await FindActive(userId, folderId);
@@ -120,22 +135,27 @@ class DriveService
 
     // ---- storage ------------------------------------------------------------------------------
 
-    public async Task<long> UsedBytes(int userId) =>
-        await _db.DriveItems.Where(i => i.UserId == userId).SumAsync(i => i.Size)
-        + Reserved.GetValueOrDefault(userId);
+    public async Task<long> UsedBytes(string userId)
+    {
+        var total = await _db.DriveItems.Aggregate()
+            .Match(i => i.UserId == userId)
+            .Group(i => i.UserId, g => new { Bytes = g.Sum(i => i.Size) })
+            .FirstOrDefaultAsync();
+        return (total?.Bytes ?? 0) + Reserved.GetValueOrDefault(userId);
+    }
 
-    public async Task<object> StorageSummary(int userId)
+    public async Task<object> StorageSummary(string userId)
     {
         long used = await UsedBytes(userId);
-        int savedCount = await _db.DriveItems.CountAsync(i =>
+        long savedCount = await _db.DriveItems.CountDocumentsAsync(i =>
             i.UserId == userId && i.Space == DriveSpaces.Files && i.IsSaved && i.TrashedAt == null);
-        int trashCount = await _db.DriveItems.CountAsync(i =>
+        long trashCount = await _db.DriveItems.CountDocumentsAsync(i =>
             i.UserId == userId && i.Space == DriveSpaces.Files && i.IsTrashRoot);
         return new { used, quota = _limits.QuotaBytes, maxFileSize = _limits.MaxFileBytes, savedCount, trashCount };
     }
 
     // The "check before upload" step: fails fast before any bytes are sent.
-    public async Task CheckUpload(int userId, IEnumerable<long> sizes)
+    public async Task CheckUpload(string userId, IEnumerable<long> sizes)
     {
         var list = sizes.ToList();
         if (list.Count == 0 || list.Any(s => s < 0)) throw new DriveException("INVALID_SIZE");
@@ -145,7 +165,7 @@ class DriveService
 
     // ---- browsing -----------------------------------------------------------------------------
 
-    public async Task<(DriveItem? Folder, List<DriveItem> Path, List<DriveItem> Items)> ListFolder(int userId, string? folderId)
+    public async Task<(DriveItem? Folder, List<DriveItem> Path, List<DriveItem> Items)> ListFolder(string userId, string? folderId)
     {
         var all = await AllItems(userId);
         DriveItem? folder = null;
@@ -166,22 +186,22 @@ class DriveService
         return (folder, path, items);
     }
 
-    public async Task<List<DriveItem>> AllFolders(int userId) =>
-        await _db.DriveItems.Where(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.IsFolder && i.TrashedAt == null)
-            .OrderBy(i => i.Name).ToListAsync();
+    public async Task<List<DriveItem>> AllFolders(string userId) =>
+        await _db.DriveItems.Find(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.IsFolder && i.TrashedAt == null)
+            .SortBy(i => i.Name).ToListAsync();
 
-    public async Task<List<DriveItem>> Photos(int userId) =>
-        (await _db.DriveItems.Where(i => i.UserId == userId && i.Space == DriveSpaces.Files && !i.IsFolder && i.TrashedAt == null)
+    public async Task<List<DriveItem>> Photos(string userId) =>
+        (await _db.DriveItems.Find(i => i.UserId == userId && i.Space == DriveSpaces.Files && !i.IsFolder && i.TrashedAt == null)
             .ToListAsync())
         .Where(IsImage).OrderByDescending(i => i.CreatedAt).ToList();
 
-    public async Task<List<DriveItem>> Saved(int userId) =>
-        await _db.DriveItems.Where(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.IsSaved && i.TrashedAt == null)
-            .OrderByDescending(i => i.CreatedAt).ToListAsync();
+    public async Task<List<DriveItem>> Saved(string userId) =>
+        await _db.DriveItems.Find(i => i.UserId == userId && i.Space == DriveSpaces.Files && i.IsSaved && i.TrashedAt == null)
+            .SortByDescending(i => i.CreatedAt).ToListAsync();
 
     // ---- changes ------------------------------------------------------------------------------
 
-    public async Task<DriveItem> CreateFolder(int userId, string? parentId, string? name)
+    public async Task<DriveItem> CreateFolder(string userId, string? parentId, string? name)
     {
         var parent = await ResolveFolder(userId, parentId);
         var clean = CleanName(name);
@@ -191,17 +211,14 @@ class DriveService
         long now = Now();
         var folder = new DriveItem
         {
-            Id = BlobStore.NewId(), UserId = userId, Space = DriveSpaces.Files, ParentId = parent, IsFolder = true,
+            Id = GoogleDriveStore.NewId(), UserId = userId, Space = DriveSpaces.Files, ParentId = parent, IsFolder = true,
             Name = clean, Mime = "inode/directory", CreatedAt = now, ModifiedAt = now,
         };
-        _db.DriveItems.Add(folder);
-        await _db.SaveChangesAsync();
+        await _db.DriveItems.InsertOneAsync(folder);
         return folder;
     }
 
-    // Streams the request body straight to disk. The size is reserved against the quota first,
-    // so the upload is refused before any bytes are written when it can't fit.
-    public async Task<DriveItem> Upload(int userId, string username, string space, string? parentId, string? name,
+    public async Task<DriveItem> Upload(string userId, string space, string? parentId, string? name,
         string? mime, long? contentLength, Stream body, string? secret, CancellationToken ct)
     {
         string? parent = null;
@@ -230,23 +247,11 @@ class DriveService
         }
         finally { userLock.Release(); }
 
-        var id = BlobStore.NewId();
-        var path = _blobs.PrepareBlobPath(username, space, id);
+        var id = GoogleDriveStore.NewId();
+        string? blobId = null;
         try
         {
-            long written = 0;
-            await using (var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-            {
-                var buffer = new byte[81920];
-                int read;
-                while ((read = await body.ReadAsync(buffer, ct)) > 0)
-                {
-                    written += read;
-                    if (written > length) throw new DriveException("LENGTH_MISMATCH");
-                    await fs.WriteAsync(buffer.AsMemory(0, read), ct);
-                }
-            }
-            if (written != length) throw new DriveException("LENGTH_MISMATCH");
+            blobId = await _store.UploadAsync(body, length, id, ct);
 
             await userLock.WaitAsync(CancellationToken.None);
             try
@@ -254,21 +259,20 @@ class DriveService
                 long now = Now();
                 var item = new DriveItem
                 {
-                    Id = id, UserId = userId, Space = space, ParentId = parent, Size = written,
+                    Id = id, UserId = userId, Space = space, ParentId = parent, Size = length, BlobId = blobId,
                     Name = space == DriveSpaces.Files ? UniqueName(await SiblingNames(userId, parent), cleanName) : "",
                     Mime = space == DriveSpaces.Files && !string.IsNullOrWhiteSpace(mime) && mime.Length <= 255
                         ? mime : "application/octet-stream",
                     CreatedAt = now, ModifiedAt = now, Secret = space == DriveSpaces.Vault ? secret : null,
                 };
-                _db.DriveItems.Add(item);
-                await _db.SaveChangesAsync(CancellationToken.None);
+                await _db.DriveItems.InsertOneAsync(item, cancellationToken: CancellationToken.None);
                 return item;
             }
             finally { userLock.Release(); }
         }
         catch
         {
-            File.Delete(path);
+            await _store.DeleteAsync(blobId);
             throw;
         }
         finally
@@ -277,7 +281,7 @@ class DriveService
         }
     }
 
-    public async Task<DriveItem> Rename(int userId, string id, string? name)
+    public async Task<DriveItem> Rename(string userId, string id, string? name)
     {
         var item = await FindActive(userId, id);
         var clean = CleanName(name);
@@ -285,11 +289,11 @@ class DriveService
             throw new DriveException("NAME_TAKEN", 409);
         item.Name = clean;
         item.ModifiedAt = Now();
-        await _db.SaveChangesAsync();
+        await Save(item);
         return item;
     }
 
-    public async Task<DriveItem> Move(int userId, string id, string? targetFolderId)
+    public async Task<DriveItem> Move(string userId, string id, string? targetFolderId)
     {
         var item = await FindActive(userId, id);
         var target = await ResolveFolder(userId, targetFolderId);
@@ -308,34 +312,35 @@ class DriveService
 
         item.ParentId = target;
         item.ModifiedAt = Now();
-        await _db.SaveChangesAsync();
+        await Save(item);
         return item;
     }
 
-    public async Task<DriveItem> SetSaved(int userId, string id, bool isSaved)
+    public async Task<DriveItem> SetSaved(string userId, string id, bool isSaved)
     {
         var item = await FindActive(userId, id);
         if (item.IsFolder) throw new DriveException("NOT_A_FILE");
         item.IsSaved = isSaved;
-        await _db.SaveChangesAsync();
+        await Save(item);
         return item;
     }
 
     // ---- trash --------------------------------------------------------------------------------
 
-    public async Task MoveToTrash(int userId, string id)
+    public async Task MoveToTrash(string userId, string id)
     {
         var all = await AllItems(userId);
         var root = all.FirstOrDefault(i => i.Id == id && i.TrashedAt == null) ?? throw new DriveException("NOT_FOUND", 404);
         long now = Now();
         // Things already in the trash inside this folder keep their own trash entry and date.
-        foreach (var item in Subtree(root, ChildrenOf(all), skip: c => c.TrashedAt != null))
+        var changed = Subtree(root, ChildrenOf(all), skip: c => c.TrashedAt != null).ToList();
+        foreach (var item in changed)
             item.TrashedAt = now;
         root.IsTrashRoot = true;
-        await _db.SaveChangesAsync();
+        await SaveAll(changed);
     }
 
-    public async Task<List<(DriveItem Item, long TotalSize)>> Trash(int userId)
+    public async Task<List<(DriveItem Item, long TotalSize)>> Trash(string userId)
     {
         var all = await AllItems(userId);
         var children = ChildrenOf(all);
@@ -347,13 +352,14 @@ class DriveService
 
     public long TrashExpiresAt(DriveItem item) => (item.TrashedAt ?? 0) + (long)_limits.TrashLifetime.TotalMilliseconds;
 
-    public async Task<DriveItem> Restore(int userId, string id)
+    public async Task<DriveItem> Restore(string userId, string id)
     {
         var all = await AllItems(userId);
         var root = all.FirstOrDefault(i => i.Id == id && i.IsTrashRoot) ?? throw new DriveException("NOT_FOUND", 404);
         var byId = all.ToDictionary(i => i.Id);
 
-        foreach (var item in Subtree(root, ChildrenOf(all), skip: c => c.IsTrashRoot))
+        var changed = Subtree(root, ChildrenOf(all), skip: c => c.IsTrashRoot).ToList();
+        foreach (var item in changed)
             item.TrashedAt = null;
         root.IsTrashRoot = false;
 
@@ -363,68 +369,65 @@ class DriveService
         var siblings = all.Where(i => i.ParentId == root.ParentId && i.TrashedAt == null && i.Id != root.Id).Select(i => i.Name);
         root.Name = UniqueName(siblings, root.Name);
 
-        await _db.SaveChangesAsync();
+        await SaveAll(changed);
         return root;
     }
 
-    public async Task DeleteForever(int userId, string username, string id)
+    public async Task DeleteForever(string userId, string id)
     {
         var all = await AllItems(userId);
         var root = all.FirstOrDefault(i => i.Id == id && i.IsTrashRoot) ?? throw new DriveException("NOT_FOUND", 404);
-        await DeleteSubtrees(username, [root], ChildrenOf(all));
+        await DeleteSubtrees([root], ChildrenOf(all));
     }
 
-    public async Task EmptyTrash(int userId, string username)
+    public async Task EmptyTrash(string userId)
     {
         var all = await AllItems(userId);
-        await DeleteSubtrees(username, all.Where(i => i.IsTrashRoot).ToList(), ChildrenOf(all));
+        await DeleteSubtrees(all.Where(i => i.IsTrashRoot).ToList(), ChildrenOf(all));
     }
 
     // Deletes trash entries older than the trash lifetime, for every user.
     public async Task<int> PurgeExpiredTrash()
     {
         long cutoff = Now() - (long)_limits.TrashLifetime.TotalMilliseconds;
-        var expiredUsers = await _db.DriveItems.Where(i => i.IsTrashRoot && i.TrashedAt < cutoff)
-            .Select(i => i.UserId).Distinct().ToListAsync();
+        var expiredUsers = await (await _db.DriveItems.DistinctAsync(i => i.UserId, i => i.IsTrashRoot && i.TrashedAt < cutoff))
+            .ToListAsync();
         int removed = 0;
         foreach (var userId in expiredUsers)
         {
-            var username = await _db.Users.Where(u => u.Id == userId).Select(u => u.Username).FirstOrDefaultAsync();
-            if (username == null) continue;
             var all = await AllItems(userId);
             var roots = all.Where(i => i.IsTrashRoot && i.TrashedAt < cutoff).ToList();
-            await DeleteSubtrees(username, roots, ChildrenOf(all));
+            await DeleteSubtrees(roots, ChildrenOf(all));
             removed += roots.Count;
         }
         return removed;
     }
 
-    private async Task DeleteSubtrees(string username, List<DriveItem> roots, ILookup<string?, DriveItem> children)
+    private async Task DeleteSubtrees(List<DriveItem> roots, ILookup<string?, DriveItem> children)
     {
         var doomed = roots.SelectMany(r => Subtree(r, children)).DistinctBy(i => i.Id).ToList();
-        _db.DriveItems.RemoveRange(doomed);
-        await _db.SaveChangesAsync();
+        await Delete(doomed);
         foreach (var item in doomed.Where(i => !i.IsFolder))
-            _blobs.DeleteBlob(username, item.Space, item.Id);
+            await _store.DeleteAsync(item.BlobId);
     }
 
     // ---- downloads ----------------------------------------------------------------------------
 
     // Files can be downloaded from the drive and from the trash.
-    public async Task<DriveItem> GetFile(int userId, string id)
+    public async Task<DriveItem> GetFile(string userId, string id)
     {
         var item = await Find(userId, id);
         return item.IsFolder ? throw new DriveException("NOT_A_FILE") : item;
     }
 
-    public async Task<DriveItem> GetFolder(int userId, string id)
+    public async Task<DriveItem> GetFolder(string userId, string id)
     {
         var item = await Find(userId, id);
         return item.IsFolder ? item : throw new DriveException("NOT_A_FOLDER");
     }
 
     // Writes the folder (with subfolders) as a ZIP. Items trashed separately inside it are left out.
-    public async Task WriteZip(int userId, string username, DriveItem folder, Stream output, CancellationToken ct)
+    public async Task WriteZip(string userId, DriveItem folder, Stream output, CancellationToken ct)
     {
         var all = await AllItems(userId);
         var children = ChildrenOf(all);
@@ -447,8 +450,7 @@ class DriveService
                 var entry = zip.CreateEntry(prefix + entryName, CompressionLevel.Fastest);
                 entry.LastWriteTime = DateTimeOffset.FromUnixTimeMilliseconds(child.ModifiedAt);
                 await using var target = entry.Open();
-                await using var source = File.OpenRead(_blobs.BlobPath(username, child.Space, child.Id));
-                await source.CopyToAsync(target, ct);
+                if (child.BlobId != null) await _store.DownloadAsync(child.BlobId, target, null, ct);
             }
         }
 
@@ -457,27 +459,35 @@ class DriveService
 
     // ---- vault --------------------------------------------------------------------------------
 
-    public async Task<List<DriveItem>> VaultFiles(int userId) =>
-        await _db.DriveItems.Where(i => i.UserId == userId && i.Space == DriveSpaces.Vault)
-            .OrderByDescending(i => i.CreatedAt).ToListAsync();
+    public async Task<List<DriveItem>> VaultFiles(string userId) =>
+        await _db.DriveItems.Find(i => i.UserId == userId && i.Space == DriveSpaces.Vault)
+            .SortByDescending(i => i.CreatedAt).ToListAsync();
 
-    public Task<DriveItem> GetVaultFile(int userId, string id) => Find(userId, id, DriveSpaces.Vault);
+    public Task<DriveItem> GetVaultFile(string userId, string id) => Find(userId, id, DriveSpaces.Vault);
 
-    public async Task DeleteVaultFile(int userId, string username, string id)
+    public async Task<string?> GetVaultConfig(string userId) =>
+        await _db.Users.Find(u => u.Id == userId).Project(u => u.VaultConfig).FirstOrDefaultAsync();
+
+    public async Task<bool> CreateVaultConfig(string userId, string json)
     {
-        var item = await Find(userId, id, DriveSpaces.Vault);
-        _db.DriveItems.Remove(item);
-        await _db.SaveChangesAsync();
-        _blobs.DeleteBlob(username, DriveSpaces.Vault, item.Id);
+        var result = await _db.Users.UpdateOneAsync(u => u.Id == userId && u.VaultConfig == null,
+            Builders<User>.Update.Set(u => u.VaultConfig, json));
+        return result.ModifiedCount == 1;
     }
 
-    public async Task ResetVault(int userId, string username)
+    public async Task DeleteVaultFile(string userId, string id)
+    {
+        var item = await Find(userId, id, DriveSpaces.Vault);
+        await Delete([item]);
+        await _store.DeleteAsync(item.BlobId);
+    }
+
+    public async Task ResetVault(string userId)
     {
         var items = await VaultFiles(userId);
-        _db.DriveItems.RemoveRange(items);
-        await _db.SaveChangesAsync();
-        foreach (var item in items) _blobs.DeleteBlob(username, DriveSpaces.Vault, item.Id);
-        _blobs.DeleteVaultConfig(username);
+        await Delete(items);
+        foreach (var item in items) await _store.DeleteAsync(item.BlobId);
+        await _db.Users.UpdateOneAsync(u => u.Id == userId, Builders<User>.Update.Set(u => u.VaultConfig, null));
     }
 }
 

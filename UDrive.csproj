@@ -10,11 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.15">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.15" />
+    <PackageReference Include="Google.Apis.Drive.v3" Version="1.79.0.4357" />
+    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
   </ItemGroup>
 
   <!-- The React frontend is a separate npm project; keep its files out of the C# build. -->
@@ -22,8 +19,6 @@
     <Compile Remove="$(FrontendDir)/**" />
     <Content Remove="$(FrontendDir)/**" />
     <None Remove="$(FrontendDir)/**" />
-    <Content Remove="database/**" />
-    <None Remove="database/**" />
   </ItemGroup>
 
   <!-- Builds the frontend into wwwroot/ on the first `dotnet build`/`dotnet run`

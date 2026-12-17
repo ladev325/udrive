@@ -51,7 +51,9 @@ export default function VaultSetupForm({ t, onCreated, onSkip, compact = false }
             value={passphrase}
             onChange={(event) => setPassphrase(event.target.value)}
             placeholder={t.vault.passphrasePlaceholder}
-            autoComplete="new-password"
+            autoComplete="off"
+            data-1p-ignore
+            data-lpignore="true"
             autoFocus
           />
           <button
@@ -88,7 +90,9 @@ export default function VaultSetupForm({ t, onCreated, onSkip, compact = false }
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
             placeholder={t.vault.confirmPlaceholder}
-            autoComplete="new-password"
+            autoComplete="off"
+            data-1p-ignore
+            data-lpignore="true"
           />
         </span>
       </label>
